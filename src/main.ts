@@ -15,6 +15,8 @@ type CachedWords = { version?: string; words: Word[] }
 type Mark = 'again' | 'hard' | 'good' | 'perfect'
 type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
+type QuizMode = 'ko' | 'en'
+type QuizQuestion = { answer: Word; options: Word[] }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const WORD_CACHE_KEY = 'wordmaster.words.v1'
@@ -51,6 +53,13 @@ app.innerHTML = `
         <button id="export-records" class="export-button" type="button"><span aria-hidden="true">↓</span> 학습 기록 JSON 저장</button>
       </div>
       <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
+      <div class="quiz-launcher">
+        <p class="eyebrow">랜덤으로 실력 확인하기</p>
+        <div class="quiz-launch-buttons">
+          <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 단어 퀴즈 (한)</button>
+          <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 퀴즈 (영)</button>
+        </div>
+      </div>
     </section>
     <section id="study" class="study" aria-labelledby="page-title" hidden>
       <div class="intro">
@@ -99,6 +108,30 @@ app.innerHTML = `
         <p id="empty-message"></p>
       </section>
     </section>
+    <section id="quiz-view" class="quiz-view" aria-labelledby="quiz-title" hidden>
+      <button id="quiz-home" class="back-button" type="button"><span aria-hidden="true">←</span> 메인 메뉴</button>
+      <div id="quiz-play">
+        <p class="eyebrow">랜덤 객관식 퀴즈</p>
+        <h1 id="quiz-title"></h1>
+        <div class="quiz-progress"><span id="quiz-counter"></span><span>총 20문제</span></div>
+        <p id="quiz-instruction" class="quiz-instruction"></p>
+        <div class="quiz-question-card"><p id="quiz-question" class="quiz-question"></p></div>
+        <div id="quiz-options" class="quiz-options" role="group" aria-label="답 보기"></div>
+        <p id="quiz-feedback" class="quiz-feedback" aria-live="polite">보기를 선택하세요.</p>
+        <button id="quiz-next" class="quiz-next" type="button" disabled>다음 문제</button>
+      </div>
+      <div id="quiz-result" class="quiz-result" hidden>
+        <p class="eyebrow">QUIZ RESULT</p>
+        <h1>퀴즈 결과</h1>
+        <p id="quiz-score" class="quiz-score"></p>
+        <p id="quiz-result-message" class="quiz-result-message"></p>
+        <div id="quiz-review" class="quiz-review"></div>
+        <div class="quiz-result-actions">
+          <button id="quiz-retry" class="quiz-next" type="button">같은 유형 다시 풀기</button>
+          <button id="quiz-result-home" class="quiz-home-button" type="button">메인 메뉴</button>
+        </div>
+      </div>
+    </section>
     <footer class="footer"><span class="footer-icon">✦</span> 조금씩, 꾸준히 쌓아가는 나의 어휘</footer>
     <p id="status" class="sr-only" aria-live="polite"></p>
   </main>
@@ -132,6 +165,24 @@ const dadNoteClose = document.querySelector<HTMLButtonElement>('#dad-note-close'
 const categoryView = document.querySelector<HTMLElement>('#category-view')!
 const categoryGrid = document.querySelector<HTMLDivElement>('#category-grid')!
 const studyView = document.querySelector<HTMLElement>('#study')!
+const quizView = document.querySelector<HTMLElement>('#quiz-view')!
+const startKoreanQuizButton = document.querySelector<HTMLButtonElement>('#start-korean-quiz')!
+const startEnglishQuizButton = document.querySelector<HTMLButtonElement>('#start-english-quiz')!
+const quizHomeButton = document.querySelector<HTMLButtonElement>('#quiz-home')!
+const quizResultHomeButton = document.querySelector<HTMLButtonElement>('#quiz-result-home')!
+const quizRetryButton = document.querySelector<HTMLButtonElement>('#quiz-retry')!
+const quizPlay = document.querySelector<HTMLDivElement>('#quiz-play')!
+const quizResult = document.querySelector<HTMLDivElement>('#quiz-result')!
+const quizTitle = document.querySelector<HTMLHeadingElement>('#quiz-title')!
+const quizCounter = document.querySelector<HTMLSpanElement>('#quiz-counter')!
+const quizInstruction = document.querySelector<HTMLParagraphElement>('#quiz-instruction')!
+const quizQuestionEl = document.querySelector<HTMLParagraphElement>('#quiz-question')!
+const quizOptionsEl = document.querySelector<HTMLDivElement>('#quiz-options')!
+const quizFeedback = document.querySelector<HTMLParagraphElement>('#quiz-feedback')!
+const quizNextButton = document.querySelector<HTMLButtonElement>('#quiz-next')!
+const quizScore = document.querySelector<HTMLParagraphElement>('#quiz-score')!
+const quizResultMessage = document.querySelector<HTMLParagraphElement>('#quiz-result-message')!
+const quizReview = document.querySelector<HTMLDivElement>('#quiz-review')!
 const flashcardShell = document.querySelector<HTMLDivElement>('#flashcard-shell')!
 const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
@@ -147,6 +198,11 @@ let examplesVisible = false
 let marks = new Map<number, LearningRecord>()
 let studyDeck: StudyCard[] = []
 let scheduledReviewIds = new Set<number>()
+let quizMode: QuizMode | null = null
+let quizQuestions: QuizQuestion[] = []
+let quizAnswers: Array<number | null> = []
+let quizIndex = 0
+let quizComplete = false
 
 function saveState() {
   try {
@@ -326,6 +382,126 @@ function renderCategories() {
   }))
 }
 
+function shuffled<T>(items: T[]): T[] {
+  const result = [...items]
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1))
+    ;[result[index], result[other]] = [result[other], result[index]]
+  }
+  return result
+}
+
+function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
+  const answers = shuffled(words).slice(0, 20)
+  return answers.map((answer) => {
+    const getChoiceText = (word: Word) => mode === 'ko' ? word.meaning : word.word
+    const seen = new Set([getChoiceText(answer)])
+    const distractors = shuffled(words).filter((word) => {
+      if (word.id === answer.id) return false
+      const choice = getChoiceText(word)
+      if (seen.has(choice)) return false
+      seen.add(choice)
+      return true
+    }).slice(0, 4)
+    return { answer, options: shuffled([answer, ...distractors]) }
+  })
+}
+
+function startQuiz(mode: QuizMode) {
+  if (words.length < 20) {
+    statusEl.textContent = '퀴즈를 만들 단어가 20개보다 적습니다.'
+    return
+  }
+  quizMode = mode
+  quizQuestions = makeQuizQuestions(mode)
+  quizAnswers = Array(quizQuestions.length).fill(null)
+  quizIndex = 0
+  quizComplete = false
+  categoryView.hidden = true
+  studyView.hidden = true
+  quizView.hidden = false
+  renderQuiz()
+}
+
+function renderQuiz() {
+  const mode = quizMode
+  if (!mode) return
+  quizPlay.hidden = quizComplete
+  quizResult.hidden = !quizComplete
+  quizTitle.textContent = mode === 'ko' ? '단어 퀴즈 (한)' : '단어 퀴즈 (영)'
+
+  if (quizComplete) {
+    const correctCount = quizQuestions.reduce((count, question, index) => count + Number(quizAnswers[index] === question.answer.id), 0)
+    quizScore.textContent = `${correctCount} / ${quizQuestions.length}`
+    quizResultMessage.textContent = correctCount === quizQuestions.length
+      ? '모두 맞혔어요! 정말 잘했어요.'
+      : `${quizQuestions.length - correctCount}개를 다시 확인해 봐요.`
+    const mistakes = quizQuestions.flatMap((question, index) => {
+      const selectedId = quizAnswers[index]
+      if (selectedId === question.answer.id) return []
+      const selected = question.options.find((option) => option.id === selectedId)
+      const prompt = mode === 'ko' ? question.answer.word : question.answer.meaning
+      const expected = mode === 'ko' ? question.answer.meaning : question.answer.word
+      const selectedText = selected ? (mode === 'ko' ? selected.meaning : selected.word) : '선택 안 함'
+      return [{ index, prompt, expected, selectedText }]
+    })
+    if (mistakes.length === 0) {
+      const done = document.createElement('p')
+      done.className = 'quiz-perfect-message'
+      done.textContent = '틀린 문제가 없습니다.'
+      quizReview.replaceChildren(done)
+    } else {
+      quizReview.replaceChildren(...mistakes.map((mistake) => {
+        const item = document.createElement('article')
+        item.className = 'quiz-review-item'
+        const heading = document.createElement('h3')
+        heading.textContent = `${mistake.index + 1}. ${mistake.prompt}`
+        const selected = document.createElement('p')
+        selected.textContent = `내 답: ${mistake.selectedText}`
+        const expected = document.createElement('p')
+        expected.className = 'quiz-correct-answer'
+        expected.textContent = `정답: ${mistake.expected}`
+        item.append(heading, selected, expected)
+        return item
+      }))
+    }
+    return
+  }
+
+  const question = quizQuestions[quizIndex]
+  if (!question) return
+  quizCounter.textContent = `${String(quizIndex + 1).padStart(2, '0')} / 20`
+  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : '한글 뜻에 맞는 영어 단어를 고르세요.'
+  quizQuestionEl.textContent = mode === 'ko' ? question.answer.word : question.answer.meaning
+  const selectedId = quizAnswers[quizIndex]
+  quizOptionsEl.replaceChildren(...question.options.map((option, optionIndex) => {
+    const button = document.createElement('button')
+    button.className = `quiz-option${selectedId === option.id ? ' is-selected' : ''}`
+    button.type = 'button'
+    button.setAttribute('aria-pressed', String(selectedId === option.id))
+    button.innerHTML = `<span class="quiz-option-number">${String.fromCharCode(65 + optionIndex)}</span>`
+    const label = document.createElement('span')
+    label.className = 'quiz-option-label'
+    label.textContent = mode === 'ko' ? option.meaning : option.word
+    button.append(label)
+    button.addEventListener('click', () => {
+      quizAnswers[quizIndex] = option.id
+      renderQuiz()
+    })
+    return button
+  }))
+  quizFeedback.textContent = selectedId === null ? '보기를 선택하세요.' : '답을 골랐어요. 다음 문제로 넘어가세요.'
+  quizNextButton.disabled = selectedId === null
+  quizNextButton.textContent = quizIndex === quizQuestions.length - 1 ? '채점하기' : '다음 문제'
+}
+
+function returnToMenu() {
+  quizView.hidden = true
+  studyView.hidden = true
+  categoryView.hidden = false
+  renderCategories()
+}
+
 function setSpeechFeedback(message: string) {
   speechFeedback.textContent = message
   statusEl.textContent = message
@@ -440,6 +616,22 @@ dadNote.addEventListener('click', (event) => {
   if (event.target === dadNote) dadNote.close()
 })
 exportRecordsButton.addEventListener('click', exportMarks)
+startKoreanQuizButton.addEventListener('click', () => startQuiz('ko'))
+startEnglishQuizButton.addEventListener('click', () => startQuiz('en'))
+quizHomeButton.addEventListener('click', returnToMenu)
+quizResultHomeButton.addEventListener('click', returnToMenu)
+quizRetryButton.addEventListener('click', () => {
+  if (quizMode) startQuiz(quizMode)
+})
+quizNextButton.addEventListener('click', () => {
+  if (quizAnswers[quizIndex] === null) return
+  if (quizIndex === quizQuestions.length - 1) {
+    quizComplete = true
+  } else {
+    quizIndex += 1
+  }
+  renderQuiz()
+})
 for (const button of markButtons) {
   button.addEventListener('click', () => markCurrent(button.dataset.mark as Mark))
 }
