@@ -32,8 +32,17 @@ app.innerHTML = `
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span> 석현이의 단어 공부장</a>
-      <span class="top-note">이석현의 단어장</span>
+      <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog">
+        <img src="${import.meta.env.BASE_URL}dino-mascot.svg" alt="영어 단어를 공부하는 귀여운 공룡" />
+      </button>
     </header>
+    <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
+      <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
+      <img class="dialog-mascot" src="${import.meta.env.BASE_URL}dino-mascot.svg" alt="" />
+      <p class="eyebrow">A NOTE FROM DAD</p>
+      <h2 id="dad-note-title">사랑하는 석현이에게</h2>
+      <p class="dad-note-message">사랑하는 석현이에게, 석현이만을 위해 아빠가 영어 단어장 앱을 만들었어. 언제나 싫은 소리 안하고 묵묵히 열심히 공부하는 석현이가 너무 자랑스러워. 앞으로도 파이팅 하자! 사랑하는 아빠가 2026년 11월 30일</p>
+    </dialog>
     <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
       <div class="category-intro">
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
@@ -82,15 +91,6 @@ app.innerHTML = `
         <div class="examples-heading"><span>EXAMPLES</span><span id="examples-count"></span></div>
         <ol id="examples-list" class="examples-list"></ol>
       </section>
-      <div class="controls" aria-label="카드 이동">
-        <button id="previous" class="nav-button secondary" type="button" aria-label="이전 단어">
-          <span aria-hidden="true">←</span><span>이전</span>
-        </button>
-        <button id="next" class="nav-button primary" type="button" aria-label="다음 단어">
-          <span>다음</span><span aria-hidden="true">→</span>
-        </button>
-      </div>
-      <p class="keyboard-hint">키보드에서도 ← → 방향키로 이동할 수 있어요</p>
     </section>
     <footer class="footer"><span class="footer-icon">✦</span> 조금씩, 꾸준히 쌓아가는 나의 어휘</footer>
     <p id="status" class="sr-only" aria-live="polite"></p>
@@ -105,8 +105,6 @@ const categoryEl = document.querySelector<HTMLSpanElement>('#category')!
 const hintEl = document.querySelector<HTMLSpanElement>('#card-hint')!
 const indexEl = document.querySelector<HTMLSpanElement>('#card-index')!
 const statusEl = document.querySelector<HTMLParagraphElement>('#status')!
-const previousButton = document.querySelector<HTMLButtonElement>('#previous')!
-const nextButton = document.querySelector<HTMLButtonElement>('#next')!
 const speakButton = document.querySelector<HTMLButtonElement>('#speak')!
 const speechFeedback = document.querySelector<HTMLParagraphElement>('#speech-feedback')!
 const examplesToggle = document.querySelector<HTMLButtonElement>('#examples-toggle')!
@@ -121,8 +119,9 @@ const emptyState = document.querySelector<HTMLElement>('#empty-state')!
 const emptyTitle = document.querySelector<HTMLHeadingElement>('#empty-title')!
 const emptyMessage = document.querySelector<HTMLParagraphElement>('#empty-message')!
 const progressRow = document.querySelector<HTMLElement>('.progress-row')!
-const navigationControls = document.querySelector<HTMLElement>('.controls')!
-const keyboardHint = document.querySelector<HTMLElement>('.keyboard-hint')!
+const dadNote = document.querySelector<HTMLDialogElement>('#dad-note')!
+const dadNoteTrigger = document.querySelector<HTMLButtonElement>('#dad-note-trigger')!
+const dadNoteClose = document.querySelector<HTMLButtonElement>('#dad-note-close')!
 const categoryView = document.querySelector<HTMLElement>('#category-view')!
 const categoryGrid = document.querySelector<HTMLDivElement>('#category-grid')!
 const studyView = document.querySelector<HTMLElement>('#study')!
@@ -270,7 +269,16 @@ function renderCategories() {
     const button = document.createElement('button')
     button.className = 'category-button'
     button.type = 'button'
-    button.setAttribute('aria-label', `카테고리 ${category}, ${wordsByCategory.get(category)?.length ?? 0}개 단어`)
+    const categoryWords = wordsByCategory.get(category) ?? []
+    const latestDate = categoryWords
+      .map((word) => marks.get(word.id)?.finalStudyDate)
+      .filter((date): date is string => Boolean(date))
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
+    const complete = categoryWords.length > 0 && categoryWords.every((word) => marks.has(word.id))
+    const latestDisplay = latestDate ? new Date(latestDate).toLocaleDateString('ko-KR', { month: '2-digit', day: '2-digit' }) : '학습 전'
+    const latestFull = latestDate ? new Date(latestDate).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '기록 없음'
+    button.title = `최종 학습: ${latestFull}${complete ? ' · 학습 완료' : ''}`
+    button.setAttribute('aria-label', `카테고리 ${category}, ${categoryWords.length}개 단어, 최종 학습 ${latestFull}${complete ? ', 모두 학습 완료' : ''}`)
 
     const number = document.createElement('span')
     number.className = 'category-number'
@@ -278,10 +286,20 @@ function renderCategories() {
     const caption = document.createElement('span')
     caption.className = 'category-caption'
     const available = getAvailableCount(category)
-    const categoryWords = wordsByCategory.get(category) ?? []
     const allPerfect = categoryWords.length > 0 && categoryWords.every((word) => marks.get(word.id)?.mark === 'perfect')
-    caption.textContent = available > 0 ? `${available}개 학습 가능` : allPerfect ? '학습 완료' : '복습 대기'
-    button.append(number, caption)
+    caption.textContent = available > 0 ? `${available}/${categoryWords.length}` : allPerfect ? '완료' : '대기'
+    const footer = document.createElement('span')
+    footer.className = 'category-tile-footer'
+    const date = document.createElement('span')
+    date.className = 'category-last-date'
+    date.textContent = latestDisplay
+    const check = document.createElement('span')
+    check.className = 'category-check'
+    check.textContent = '✓'
+    check.hidden = !complete
+    check.setAttribute('aria-hidden', 'true')
+    footer.append(date, check)
+    button.append(number, caption, footer)
     button.addEventListener('click', () => {
       currentCategory = category
       currentIndex = 0
@@ -321,8 +339,6 @@ function render() {
   document.querySelector<HTMLElement>('.study-tools')!.hidden = !hasCard
   speechFeedback.hidden = !hasCard
   markControls.hidden = !hasCard
-  navigationControls.hidden = !hasCard
-  keyboardHint.hidden = !hasCard
   emptyState.hidden = hasCard
   if (!current) {
     const allPerfect = currentWords.length > 0 && currentWords.every((word) => marks.get(word.id)?.mark === 'perfect')
@@ -366,8 +382,6 @@ function render() {
   examplesToggle.setAttribute('aria-expanded', String(examplesVisible))
   examplesToggle.innerHTML = `<span aria-hidden="true">☰</span> ${examplesVisible ? '예시 숨기기' : '예시 보기'}`
   examplesPanel.hidden = !examplesVisible || examples.length === 0
-  previousButton.disabled = currentIndex === 0
-  nextButton.disabled = false
 }
 
 function moveTo(index: number) {
@@ -407,6 +421,11 @@ backCategoriesButton.addEventListener('click', () => {
   saveState()
   render()
 })
+dadNoteTrigger.addEventListener('click', () => dadNote.showModal())
+dadNoteClose.addEventListener('click', () => dadNote.close())
+dadNote.addEventListener('click', (event) => {
+  if (event.target === dadNote) dadNote.close()
+})
 exportRecordsButton.addEventListener('click', exportMarks)
 for (const button of markButtons) {
   button.addEventListener('click', () => markCurrent(button.dataset.mark as Mark))
@@ -419,8 +438,6 @@ flashcard.addEventListener('click', () => {
   render()
   statusEl.textContent = revealed ? `뜻: ${current.meaning}` : '뜻을 숨겼습니다.'
 })
-previousButton.addEventListener('click', () => moveTo(currentIndex - 1))
-nextButton.addEventListener('click', () => moveTo(currentIndex + 1))
 examplesToggle.addEventListener('click', () => {
   examplesVisible = !examplesVisible
   render()
@@ -456,11 +473,6 @@ speakButton.addEventListener('click', () => {
     setSpeechFeedback('발음 재생을 시작하지 못했어요. Android의 음성 합성 엔진을 확인해 주세요.')
   }
 })
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowLeft') moveTo(currentIndex - 1)
-  if (event.key === 'ArrowRight') moveTo(currentIndex + 1)
-})
-
 async function initialize() {
   let cachedWords: Word[] = []
   let cachedVersion = 'cached'
