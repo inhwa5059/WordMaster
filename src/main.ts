@@ -35,12 +35,12 @@ app.innerHTML = `
     <header class="topbar">
       <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span> 석현이의 단어 공부장</a>
       <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog">
-        <img src="${import.meta.env.BASE_URL}dino-mascot.svg" alt="영어 단어를 공부하는 귀여운 공룡" />
+        <img src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="영어 단어를 공부하는 귀여운 공룡" />
       </button>
     </header>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
-      <img class="dialog-mascot" src="${import.meta.env.BASE_URL}dino-mascot.svg" alt="" />
+      <img class="dialog-mascot" src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="" />
       <p class="eyebrow">A NOTE FROM DAD</p>
       <h2 id="dad-note-title">사랑하는 석현이에게</h2>
       <p class="dad-note-message">사랑하는 석현이에게, 석현이만을 위해 아빠가 영어 단어장 앱을 만들었어. 언제나 싫은 소리 안하고 묵묵히 열심히 공부하는 석현이가 너무 자랑스러워. 앞으로도 파이팅 하자! 사랑하는 아빠가 2026년 11월 30일</p>
@@ -50,7 +50,6 @@ app.innerHTML = `
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="category-page-title">어떤 단어부터 공부할까요?</h1>
         <p class="subtitle">카테고리를 선택하면 단어 20개가 나와요.</p>
-        <button id="export-records" class="export-button" type="button"><span aria-hidden="true">↓</span> 학습 기록 JSON 저장</button>
       </div>
       <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
       <div class="quiz-launcher">
@@ -154,7 +153,6 @@ const examplesCount = document.querySelector<HTMLSpanElement>('#examples-count')
 const importanceBadge = document.querySelector<HTMLSpanElement>('#importance-badge')!
 const markControls = document.querySelector<HTMLDivElement>('#mark-controls')!
 const markButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-mark]')]
-const exportRecordsButton = document.querySelector<HTMLButtonElement>('#export-records')!
 const emptyState = document.querySelector<HTMLElement>('#empty-state')!
 const emptyTitle = document.querySelector<HTMLHeadingElement>('#empty-title')!
 const emptyMessage = document.querySelector<HTMLParagraphElement>('#empty-message')!
@@ -250,20 +248,6 @@ function loadMarks() {
   } catch {
     marks = new Map()
   }
-}
-
-function exportMarks() {
-  const records = [...marks.values()]
-    .sort((a, b) => a.uid - b.uid)
-    .map((record) => ({ UID: record.uid, 마크: MARK_LABELS[record.mark], '최종 학습 일자': record.finalStudyDate }))
-  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'seokhyun-learning-records.json'
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-  statusEl.textContent = `학습 기록 ${records.length}개를 JSON 파일로 저장했습니다.`
 }
 
 function getCurrentWords(): Word[] {
@@ -615,7 +599,6 @@ dadNoteClose.addEventListener('click', () => dadNote.close())
 dadNote.addEventListener('click', (event) => {
   if (event.target === dadNote) dadNote.close()
 })
-exportRecordsButton.addEventListener('click', exportMarks)
 startKoreanQuizButton.addEventListener('click', () => startQuiz('ko'))
 startEnglishQuizButton.addEventListener('click', () => startQuiz('en'))
 quizHomeButton.addEventListener('click', returnToMenu)
