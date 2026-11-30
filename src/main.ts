@@ -42,6 +42,7 @@ app.innerHTML = `
         <button id="speak" class="tool-button" type="button" aria-label="단어 발음 듣기"><span aria-hidden="true">◖)))</span> 발음 듣기</button>
         <button id="examples-toggle" class="tool-button" type="button" aria-expanded="false" aria-controls="examples-panel"><span aria-hidden="true">☰</span> 예시 보기</button>
       </div>
+      <p id="speech-feedback" class="speech-feedback" aria-live="polite"></p>
       <section id="examples-panel" class="examples-panel" aria-label="단어 예시" hidden>
         <div class="examples-heading"><span>EXAMPLES</span><span id="examples-count"></span></div>
         <ol id="examples-list" class="examples-list"></ol>
@@ -72,6 +73,7 @@ const statusEl = document.querySelector<HTMLParagraphElement>('#status')!
 const previousButton = document.querySelector<HTMLButtonElement>('#previous')!
 const nextButton = document.querySelector<HTMLButtonElement>('#next')!
 const speakButton = document.querySelector<HTMLButtonElement>('#speak')!
+const speechFeedback = document.querySelector<HTMLParagraphElement>('#speech-feedback')!
 const examplesToggle = document.querySelector<HTMLButtonElement>('#examples-toggle')!
 const examplesPanel = document.querySelector<HTMLElement>('#examples-panel')!
 const examplesList = document.querySelector<HTMLOListElement>('#examples-list')!
@@ -88,6 +90,11 @@ function saveState() {
   } catch {
     statusEl.textContent = '브라우저 저장 공간을 사용할 수 없습니다.'
   }
+}
+
+function setSpeechFeedback(message: string) {
+  speechFeedback.textContent = message
+  statusEl.textContent = message
 }
 
 function render() {
@@ -142,16 +149,32 @@ examplesToggle.addEventListener('click', () => {
   statusEl.textContent = examplesVisible ? '단어 예시를 표시했습니다.' : '단어 예시를 숨겼습니다.'
 })
 speakButton.addEventListener('click', () => {
-  if (!('speechSynthesis' in window)) {
-    statusEl.textContent = '이 브라우저는 음성 읽기를 지원하지 않습니다.'
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    setSpeechFeedback('이 브라우저는 음성 읽기를 지원하지 않습니다.')
     return
   }
-  window.speechSynthesis.cancel()
+  const speech = window.speechSynthesis
+  speech.cancel()
   const utterance = new SpeechSynthesisUtterance(words[currentIndex].word)
-  utterance.lang = 'en-US'
+  const voices = speech.getVoices()
+  const englishVoice = voices.find((voice) => voice.lang.toLowerCase().replace('_', '-') === 'en-us')
+    ?? voices.find((voice) => voice.lang.toLowerCase().startsWith('en'))
+  utterance.lang = englishVoice?.lang ?? 'en-US'
+  if (englishVoice) utterance.voice = englishVoice
   utterance.rate = 0.88
-  window.speechSynthesis.speak(utterance)
-  statusEl.textContent = `${words[currentIndex].word} 발음을 재생합니다.`
+  utterance.volume = 1
+  utterance.onstart = () => setSpeechFeedback(`“${words[currentIndex].word}” 발음을 재생하고 있어요.`)
+  utterance.onend = () => setSpeechFeedback('발음 재생이 끝났어요.')
+  utterance.onerror = (event) => {
+    if (event.error === 'canceled' || event.error === 'interrupted') return
+    setSpeechFeedback('발음 재생에 실패했어요. Android의 영어 음성 데이터를 확인해 주세요.')
+  }
+  try {
+    speech.speak(utterance)
+    setSpeechFeedback(englishVoice ? `영어 음성으로 “${words[currentIndex].word}”을(를) 재생합니다.` : '기본 음성으로 재생을 요청했습니다. 소리가 안 나면 Android 영어 음성 설정을 확인해 주세요.')
+  } catch {
+    setSpeechFeedback('발음 재생을 시작하지 못했어요. Android의 음성 합성 엔진을 확인해 주세요.')
+  }
 })
 document.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowLeft') moveTo(currentIndex - 1)
