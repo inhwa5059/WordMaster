@@ -1,0 +1,1424 @@
+{
+  "version": "801b75c133",
+  "count": 100,
+  "levels": [
+    1,
+    2,
+    3
+  ],
+  "categories": [
+    "감정",
+    "비즈니스",
+    "사회",
+    "일상",
+    "자연",
+    "학업"
+  ],
+  "words": [
+    {
+      "id": 1,
+      "word": "hesitate",
+      "meaning": "망설이다, 주저하다",
+      "examples": [
+        "Don't hesitate to ask me if you have any questions.",
+        "She hesitated before answering the question.",
+        "He didn't hesitate for a second.",
+        "Never hesitate to ask for help."
+      ],
+      "importance": 5,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-01",
+      "note": "hesitate to + 동사원형 / 유의어: pause, waver"
+    },
+    {
+      "id": 2,
+      "word": "Obvious",
+      "meaning": "명백한, 분명한",
+      "examples": [
+        "It was obvious that he was lying.",
+        "The answer is obvious to everyone."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-01",
+      "note": "유의어: clear, evident / 반의어: obscure"
+    },
+    {
+      "id": 3,
+      "word": "achieve",
+      "meaning": "성취하다, 달성하다",
+      "examples": [
+        "She worked hard to achieve her goal.",
+        "We achieved great results this year.",
+        "He achieved success at a young age."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 1,
+      "created": "2026-10-01",
+      "note": "명사: achievement"
+    },
+    {
+      "id": 4,
+      "word": "abandon",
+      "meaning": "버리다, 포기하다",
+      "examples": [
+        "The crew abandoned the sinking ship.",
+        "He never abandoned his dream of becoming a pilot."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-01",
+      "note": "유의어: give up, desert"
+    },
+    {
+      "id": 5,
+      "word": "accurate",
+      "meaning": "정확한",
+      "examples": [
+        "The report gives an accurate picture of the situation.",
+        "Her prediction turned out to be accurate."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 2,
+      "created": "2026-10-02",
+      "note": "accurate는 오차가 작음, precise는 세밀함 / 반의어: inaccurate"
+    },
+    {
+      "id": 6,
+      "word": "adapt",
+      "meaning": "적응하다, 적응시키다",
+      "examples": [
+        "Children adapt quickly to new environments.",
+        "The novel was adapted for television.",
+        "You need to adapt to the new system."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-02",
+      "note": ""
+    },
+    {
+      "id": 7,
+      "word": "admire",
+      "meaning": "존경하다, 감탄하다",
+      "examples": [
+        "I admire her courage.",
+        "Tourists stopped to admire the view."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 1,
+      "created": "2026-10-02",
+      "note": "admire A for B: B 때문에 A를 존경하다"
+    },
+    {
+      "id": 8,
+      "word": "afford",
+      "meaning": "~할 여유가 있다",
+      "examples": [
+        "We can't afford a new car right now.",
+        "I can't afford to waste any more time."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-02",
+      "note": "주로 can/could와 함께 사용"
+    },
+    {
+      "id": 9,
+      "word": "ambitious",
+      "meaning": "야심 찬",
+      "examples": [
+        "She is an ambitious young lawyer.",
+        "They announced an ambitious plan to cut costs."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-03",
+      "note": ""
+    },
+    {
+      "id": 10,
+      "word": "anxious",
+      "meaning": "불안해하는, 간절히 바라는",
+      "examples": [
+        "He felt anxious about the exam results."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-03",
+      "note": "anxious about: 걱정 / anxious to: 간절히 ~하고 싶은"
+    },
+    {
+      "id": 11,
+      "word": "appreciate",
+      "meaning": "감사하다, 진가를 알아보다",
+      "examples": [
+        "I really appreciate your help.",
+        "You don't appreciate how hard this job is.",
+        "Fine art is hard to appreciate without training.",
+        "Your honesty is greatly appreciated."
+      ],
+      "importance": 5,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-03",
+      "note": "appreciate 뒤에는 사람이 아닌 일/행동이 옴 (I appreciate you → 어색)"
+    },
+    {
+      "id": 12,
+      "word": "approach",
+      "meaning": "접근하다; 접근법",
+      "examples": [
+        "A stranger approached me on the street.",
+        "We need a new approach to this problem."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 2,
+      "created": "2026-10-03",
+      "note": ""
+    },
+    {
+      "id": 13,
+      "word": "arrange",
+      "meaning": "정리하다, 준비하다",
+      "examples": [
+        "She arranged the books by size.",
+        "Can you arrange a meeting for Monday?"
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-04",
+      "note": "명사: arrangement"
+    },
+    {
+      "id": 14,
+      "word": "assume",
+      "meaning": "가정하다, 추정하다",
+      "examples": [
+        "I assume you've already eaten.",
+        "Let's assume that the price will not change."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 2,
+      "created": "2026-10-04",
+      "note": "assume vs presume: assume은 근거 없이도 가정"
+    },
+    {
+      "id": 15,
+      "word": "attach",
+      "meaning": "붙이다, 첨부하다",
+      "examples": [
+        "Please attach your resume to the email.",
+        "The tag was attached to the bag with a string."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 1,
+      "created": "2026-10-04",
+      "note": ""
+    },
+    {
+      "id": 16,
+      "word": "attempt",
+      "meaning": "시도하다",
+      "examples": [
+        "He attempted to climb the mountain alone.",
+        "This is her third attempt at the exam."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-04",
+      "note": "attempt to + 동사원형 / 명사 용법도 있음"
+    },
+    {
+      "id": 17,
+      "word": "avoid",
+      "meaning": "피하다",
+      "examples": [
+        "Try to avoid eating late at night.",
+        "She avoided answering my question."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-05",
+      "note": "avoid + -ing (to부정사 X)"
+    },
+    {
+      "id": 18,
+      "word": "aware",
+      "meaning": "알고 있는",
+      "examples": [
+        "Are you aware of the risks?",
+        "He was well aware that time was running out."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 1,
+      "created": "2026-10-05",
+      "note": ""
+    },
+    {
+      "id": 19,
+      "word": "benefit",
+      "meaning": "이익; 이익을 얻다",
+      "examples": [
+        "Regular exercise has many health benefits.",
+        "Everyone will benefit from the new policy."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 1,
+      "created": "2026-10-05",
+      "note": "benefit from: ~로부터 이익을 얻다"
+    },
+    {
+      "id": 20,
+      "word": "betray",
+      "meaning": "배신하다",
+      "examples": [
+        "He betrayed his friends for money."
+      ],
+      "importance": 2,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-05",
+      "note": "두 번째 예문처럼 '(감정 등을) 무심코 드러내다'의 뜻도 있음"
+    },
+    {
+      "id": 21,
+      "word": "brief",
+      "meaning": "짧은, 간단한",
+      "examples": [
+        "Please keep your answer brief.",
+        "We had a brief meeting this morning.",
+        "The speaker gave a brief summary of the report."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 1,
+      "created": "2026-10-06",
+      "note": ""
+    },
+    {
+      "id": 22,
+      "word": "capable",
+      "meaning": "능력 있는",
+      "examples": [
+        "She is capable of handling the project alone.",
+        "He is a capable manager."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-06",
+      "note": "capable of + -ing / 반의어: incapable"
+    },
+    {
+      "id": 23,
+      "word": "cautious",
+      "meaning": "조심스러운",
+      "examples": [
+        "Be cautious when crossing the road.",
+        "He is cautious about spending money."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-06",
+      "note": "유의어: careful, wary / 명사: caution"
+    },
+    {
+      "id": 24,
+      "word": "challenge",
+      "meaning": "도전; 이의를 제기하다",
+      "examples": [
+        "Learning a new language is a big challenge.",
+        "She challenged the decision in court."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 1,
+      "created": "2026-10-06",
+      "note": ""
+    },
+    {
+      "id": 25,
+      "word": "claim",
+      "meaning": "주장하다; 요구하다",
+      "examples": [
+        "He claims that he never saw the letter.",
+        "You can claim a refund within 30 days.",
+        "Nobody claimed the lost wallet."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-07",
+      "note": "뜻이 여러 개: 주장하다 / (권리로) 요구하다 / 사망자를 내다"
+    },
+    {
+      "id": 26,
+      "word": "collapse",
+      "meaning": "무너지다, 붕괴",
+      "examples": [
+        "The old bridge collapsed during the storm.",
+        "The company collapsed after the scandal."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-07",
+      "note": "동사/명사 모두 가능"
+    },
+    {
+      "id": 27,
+      "word": "commit",
+      "meaning": "저지르다, 전념하다",
+      "examples": [
+        "He committed a serious crime.",
+        "She is committed to her work.",
+        "I can't commit to a date yet."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-07",
+      "note": ""
+    },
+    {
+      "id": 28,
+      "word": "compare",
+      "meaning": "비교하다",
+      "examples": [
+        "Don't compare yourself with others.",
+        "Compared to last year, sales have increased."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 1,
+      "created": "2026-10-07",
+      "note": "compare A with B / compare A to B (비유)"
+    },
+    {
+      "id": 29,
+      "word": "complain",
+      "meaning": "불평하다",
+      "examples": [
+        "Customers complained about the noise.",
+        "She never complains about her job."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 1,
+      "created": "2026-10-08",
+      "note": "complain about + 명사 (complain 뒤 바로 목적어 X)"
+    },
+    {
+      "id": 30,
+      "word": "concentrate",
+      "meaning": "집중하다",
+      "examples": [
+        "I can't concentrate with this noise."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 1,
+      "created": "2026-10-08",
+      "note": ""
+    },
+    {
+      "id": 31,
+      "word": "confident",
+      "meaning": "자신 있는",
+      "examples": [
+        "She felt confident about the interview.",
+        "I'm confident that we will win."
+      ],
+      "importance": 4,
+      "category": "감정",
+      "level": 1,
+      "created": "2026-10-08",
+      "note": "confident vs confidential(기밀의) 혼동 주의"
+    },
+    {
+      "id": 32,
+      "word": "consider",
+      "meaning": "고려하다",
+      "examples": [
+        "We are considering moving to Busan.",
+        "Please consider my offer carefully.",
+        "Have you considered studying abroad?",
+        "All things considered, it was a good trip.",
+        "She is considered one of the best players."
+      ],
+      "importance": 5,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-08",
+      "note": "consider + -ing (to부정사 X)"
+    },
+    {
+      "id": 33,
+      "word": "consume",
+      "meaning": "소비하다",
+      "examples": [],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-09",
+      "note": ""
+    },
+    {
+      "id": 34,
+      "word": "convince",
+      "meaning": "확신시키다",
+      "examples": [
+        "I couldn't convince him to change his mind.",
+        "She convinced us that the plan would work."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-09",
+      "note": "convince는 '납득', persuade는 '행동하게' 하는 데 초점"
+    },
+    {
+      "id": 35,
+      "word": "criticize",
+      "meaning": "비판하다",
+      "examples": [
+        "The media criticized the government's decision.",
+        "Don't criticize others without knowing the facts."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-09",
+      "note": "명사: criticism, critic"
+    },
+    {
+      "id": 36,
+      "word": "decline",
+      "meaning": "감소하다; 거절하다",
+      "examples": [
+        "Sales declined sharply last quarter.",
+        "She politely declined the invitation."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-09",
+      "note": ""
+    },
+    {
+      "id": 37,
+      "word": "deliver",
+      "meaning": "배달하다, 전달하다",
+      "examples": [
+        "The package will be delivered tomorrow.",
+        "She delivered a speech at the conference.",
+        "The company failed to deliver on its promise."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 1,
+      "created": "2026-10-10",
+      "note": "deliver a speech: 연설하다"
+    },
+    {
+      "id": 38,
+      "word": "demand",
+      "meaning": "요구; 수요",
+      "examples": [
+        "The workers demanded higher wages.",
+        "There is a growing demand for electric cars."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-10",
+      "note": "supply and demand: 수요와 공급"
+    },
+    {
+      "id": 39,
+      "word": "depend",
+      "meaning": "의존하다",
+      "examples": [
+        "Success depends on hard work.",
+        "You can't depend on him.",
+        "It depends on the weather.",
+        "Children depend on their parents."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-10",
+      "note": ""
+    },
+    {
+      "id": 40,
+      "word": "deserve",
+      "meaning": "~할 자격이 있다",
+      "examples": [
+        "You deserve a long vacation."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-10",
+      "note": "deserve + 명사 / deserve to + 동사원형"
+    },
+    {
+      "id": 41,
+      "word": "determine",
+      "meaning": "결정하다, 알아내다",
+      "examples": [
+        "The test will determine your level.",
+        "Police are trying to determine the cause of the fire."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 2,
+      "created": "2026-10-11",
+      "note": "be determined to: ~하기로 굳게 결심하다"
+    },
+    {
+      "id": 42,
+      "word": "disappear",
+      "meaning": "사라지다",
+      "examples": [
+        "The sun disappeared behind the clouds.",
+        "My keys have disappeared again."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-11",
+      "note": ""
+    },
+    {
+      "id": 43,
+      "word": "discover",
+      "meaning": "발견하다",
+      "examples": [
+        "Scientists discovered a new species of frog.",
+        "I discovered that I loved painting."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 1,
+      "created": "2026-10-11",
+      "note": "discover는 이미 존재하던 것 발견, invent는 새로 발명"
+    },
+    {
+      "id": 44,
+      "word": "distinguish",
+      "meaning": "구별하다",
+      "examples": [
+        "It's hard to distinguish twins from each other.",
+        "Can you distinguish right from wrong?"
+      ],
+      "importance": 3,
+      "category": "학업",
+      "level": 3,
+      "created": "2026-10-11",
+      "note": "distinguish A from B"
+    },
+    {
+      "id": 45,
+      "word": "efficient",
+      "meaning": "효율적인",
+      "examples": [
+        "This machine is more efficient than the old one.",
+        "She is an efficient worker."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-12",
+      "note": ""
+    },
+    {
+      "id": 46,
+      "word": "encourage",
+      "meaning": "격려하다",
+      "examples": [
+        "My parents always encourage me to study.",
+        "The teacher encouraged students to ask questions."
+      ],
+      "importance": 4,
+      "category": "감정",
+      "level": 1,
+      "created": "2026-10-12",
+      "note": "encourage + 목적어 + to + 동사원형 / 반의어: discourage"
+    },
+    {
+      "id": 47,
+      "word": "enormous",
+      "meaning": "거대한",
+      "examples": [
+        "They live in an enormous house.",
+        "The project requires an enormous amount of effort."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-12",
+      "note": "유의어: huge, vast"
+    },
+    {
+      "id": 48,
+      "word": "estimate",
+      "meaning": "추정하다; 추정치",
+      "examples": [
+        "The cost was estimated at ten million won.",
+        "Our estimate is only a rough guess."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-12",
+      "note": ""
+    },
+    {
+      "id": 49,
+      "word": "evaluate",
+      "meaning": "평가하다",
+      "examples": [
+        "Teachers evaluate students' progress regularly.",
+        "We need to evaluate the risks before investing."
+      ],
+      "importance": 3,
+      "category": "학업",
+      "level": 3,
+      "created": "2026-10-13",
+      "note": "유의어: assess"
+    },
+    {
+      "id": 50,
+      "word": "exaggerate",
+      "meaning": "과장하다",
+      "examples": [
+        "Don't exaggerate; it wasn't that bad."
+      ],
+      "importance": 2,
+      "category": "일상",
+      "level": 3,
+      "created": "2026-10-13",
+      "note": "명사: exaggeration"
+    },
+    {
+      "id": 51,
+      "word": "exhaust",
+      "meaning": "지치게 하다; 고갈시키다",
+      "examples": [
+        "The long trip exhausted us.",
+        "We have exhausted all our options.",
+        "The country is exhausting its natural resources."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 3,
+      "created": "2026-10-13",
+      "note": ""
+    },
+    {
+      "id": 52,
+      "word": "expand",
+      "meaning": "확장하다",
+      "examples": [
+        "The company plans to expand into Asia.",
+        "Metal expands when heated."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-13",
+      "note": "반의어: shrink, contract"
+    },
+    {
+      "id": 53,
+      "word": "fascinate",
+      "meaning": "매혹하다",
+      "examples": [
+        "Space has always fascinated me.",
+        "The children were fascinated by the magic show."
+      ],
+      "importance": 2,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-14",
+      "note": "fascinated(사람) vs fascinating(사물)"
+    },
+    {
+      "id": 54,
+      "word": "fragile",
+      "meaning": "깨지기 쉬운",
+      "examples": [
+        "Be careful with that vase; it's very fragile.",
+        "The country's economy is still fragile."
+      ],
+      "importance": 2,
+      "category": "일상",
+      "level": 3,
+      "created": "2026-10-14",
+      "note": ""
+    },
+    {
+      "id": 55,
+      "word": "generous",
+      "meaning": "관대한, 너그러운",
+      "examples": [
+        "He is generous with his time and money.",
+        "Thank you for your generous donation."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-14",
+      "note": "generous with + 명사"
+    },
+    {
+      "id": 56,
+      "word": "genuine",
+      "meaning": "진짜의, 진심의",
+      "examples": [
+        "The painting is a genuine Picasso.",
+        "She showed genuine concern for him."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-14",
+      "note": "유의어: real, authentic, sincere"
+    },
+    {
+      "id": 57,
+      "word": "grateful",
+      "meaning": "고마워하는",
+      "examples": [
+        "I am grateful for your support.",
+        "We were grateful to him for his help."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 1,
+      "created": "2026-10-15",
+      "note": ""
+    },
+    {
+      "id": 58,
+      "word": "handle",
+      "meaning": "다루다, 처리하다",
+      "examples": [
+        "Can you handle this problem on your own?",
+        "She handles customer complaints."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-15",
+      "note": "명사로 '손잡이'라는 뜻도 있음"
+    },
+    {
+      "id": 59,
+      "word": "harsh",
+      "meaning": "가혹한",
+      "examples": [
+        "The prisoners faced harsh treatment.",
+        "The harsh winter killed many animals.",
+        "His comments were too harsh."
+      ],
+      "importance": 2,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-15",
+      "note": "유의어: severe, cruel"
+    },
+    {
+      "id": 60,
+      "word": "humble",
+      "meaning": "겸손한",
+      "examples": [
+        "Despite his fame, he remains humble."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-15",
+      "note": ""
+    },
+    {
+      "id": 61,
+      "word": "ignore",
+      "meaning": "무시하다",
+      "examples": [
+        "He ignored my advice.",
+        "You can't just ignore the problem."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-16",
+      "note": "ignore vs neglect: neglect는 해야 할 일을 소홀히 함"
+    },
+    {
+      "id": 62,
+      "word": "impact",
+      "meaning": "영향, 충격",
+      "examples": [
+        "Social media has a huge impact on teenagers.",
+        "The impact of the crash was felt miles away."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-16",
+      "note": "have an impact on: ~에 영향을 미치다"
+    },
+    {
+      "id": 63,
+      "word": "implement",
+      "meaning": "실행하다",
+      "examples": [
+        "The company implemented a new policy.",
+        "It will take a year to implement the plan."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 3,
+      "created": "2026-10-16",
+      "note": ""
+    },
+    {
+      "id": 64,
+      "word": "improve",
+      "meaning": "개선하다",
+      "examples": [
+        "I want to improve my English.",
+        "The weather is improving.",
+        "His grades improved a lot this semester.",
+        "Reading helps improve your vocabulary.",
+        "There is still room for improvement."
+      ],
+      "importance": 5,
+      "category": "학업",
+      "level": 1,
+      "created": "2026-10-16",
+      "note": "명사: improvement"
+    },
+    {
+      "id": 65,
+      "word": "inevitable",
+      "meaning": "불가피한",
+      "examples": [
+        "Change is inevitable.",
+        "It was inevitable that they would meet again."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-17",
+      "note": "유의어: unavoidable"
+    },
+    {
+      "id": 66,
+      "word": "influence",
+      "meaning": "영향을 주다",
+      "examples": [
+        "Parents strongly influence their children.",
+        "Her music was influenced by jazz."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-17",
+      "note": ""
+    },
+    {
+      "id": 67,
+      "word": "inspire",
+      "meaning": "영감을 주다",
+      "examples": [
+        "Her story inspired many young people.",
+        "The scenery inspired him to write a poem."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-17",
+      "note": "inspire + 목적어 + to + 동사원형"
+    },
+    {
+      "id": 68,
+      "word": "intend",
+      "meaning": "의도하다",
+      "examples": [
+        "I didn't intend to hurt you.",
+        "We intend to finish by Friday."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-17",
+      "note": "intend to + 동사원형 / 명사: intention"
+    },
+    {
+      "id": 69,
+      "word": "interrupt",
+      "meaning": "방해하다, 끼어들다",
+      "examples": [
+        "Sorry to interrupt, but you have a phone call.",
+        "Don't interrupt while others are speaking."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-18",
+      "note": ""
+    },
+    {
+      "id": 70,
+      "word": "involve",
+      "meaning": "포함하다, 관련시키다",
+      "examples": [
+        "The job involves a lot of travel."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-18",
+      "note": "be involved in: ~에 연루되다/관여하다"
+    },
+    {
+      "id": 71,
+      "word": "keen",
+      "meaning": "열렬한, 예리한",
+      "examples": [
+        "She is keen on photography.",
+        "He has a keen sense of smell."
+      ],
+      "importance": 2,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-18",
+      "note": "be keen on / be keen to + 동사원형 (주로 영국식)"
+    },
+    {
+      "id": 72,
+      "word": "lack",
+      "meaning": "부족; 부족하다",
+      "examples": [
+        "The project failed due to a lack of funding.",
+        "He lacks experience."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-18",
+      "note": ""
+    },
+    {
+      "id": 73,
+      "word": "maintain",
+      "meaning": "유지하다",
+      "examples": [
+        "It's important to maintain a healthy diet.",
+        "The road is poorly maintained.",
+        "She maintained that she was innocent."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-19",
+      "note": "세 번째 예문처럼 '주장하다'의 뜻도 있음 / 명사: maintenance"
+    },
+    {
+      "id": 74,
+      "word": "mention",
+      "meaning": "언급하다",
+      "examples": [
+        "He didn't mention the price.",
+        "As I mentioned earlier, the deadline is Friday."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 1,
+      "created": "2026-10-19",
+      "note": "mention + 목적어 (mention about X) / Don't mention it.: 천만에요"
+    },
+    {
+      "id": 75,
+      "word": "modest",
+      "meaning": "겸손한, 적당한",
+      "examples": [
+        "She is modest about her success.",
+        "They live on a modest income."
+      ],
+      "importance": 2,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-19",
+      "note": ""
+    },
+    {
+      "id": 76,
+      "word": "neglect",
+      "meaning": "소홀히 하다",
+      "examples": [
+        "He neglected his duties.",
+        "The garden has been neglected for years."
+      ],
+      "importance": 2,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-19",
+      "note": "명사로도 사용: child neglect"
+    },
+    {
+      "id": 77,
+      "word": "obtain",
+      "meaning": "얻다",
+      "examples": [],
+      "importance": 3,
+      "category": "학업",
+      "level": 3,
+      "created": "2026-10-20",
+      "note": "격식체 / 유의어: get, acquire"
+    },
+    {
+      "id": 78,
+      "word": "occur",
+      "meaning": "발생하다",
+      "examples": [
+        "The accident occurred at midnight.",
+        "An idea suddenly occurred to me."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-20",
+      "note": ""
+    },
+    {
+      "id": 79,
+      "word": "overcome",
+      "meaning": "극복하다",
+      "examples": [
+        "She overcame many difficulties to succeed.",
+        "He overcame his fear of flying."
+      ],
+      "importance": 4,
+      "category": "감정",
+      "level": 2,
+      "created": "2026-10-20",
+      "note": "overcome–overcame–overcome"
+    },
+    {
+      "id": 80,
+      "word": "participate",
+      "meaning": "참여하다",
+      "examples": [
+        "Everyone is encouraged to participate."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-20",
+      "note": "participate in / 명사: participation"
+    },
+    {
+      "id": 81,
+      "word": "persuade",
+      "meaning": "설득하다",
+      "examples": [
+        "I persuaded her to join us.",
+        "He persuaded me that it was safe."
+      ],
+      "importance": 4,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-21",
+      "note": ""
+    },
+    {
+      "id": 82,
+      "word": "postpone",
+      "meaning": "연기하다",
+      "examples": [
+        "The match was postponed due to rain.",
+        "Let's postpone the meeting until next week."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-21",
+      "note": "postpone + -ing / 유의어: put off"
+    },
+    {
+      "id": 83,
+      "word": "predict",
+      "meaning": "예측하다",
+      "examples": [
+        "No one can predict the future.",
+        "Experts predict that prices will rise."
+      ],
+      "importance": 4,
+      "category": "학업",
+      "level": 2,
+      "created": "2026-10-21",
+      "note": "명사: prediction"
+    },
+    {
+      "id": 84,
+      "word": "prevent",
+      "meaning": "막다",
+      "examples": [
+        "Vaccines prevent many diseases.",
+        "Nothing can prevent us from trying."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-21",
+      "note": ""
+    },
+    {
+      "id": 85,
+      "word": "priority",
+      "meaning": "우선순위",
+      "examples": [
+        "Safety is our top priority.",
+        "You should set your priorities."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-22",
+      "note": "top priority: 최우선 사항"
+    },
+    {
+      "id": 86,
+      "word": "propose",
+      "meaning": "제안하다",
+      "examples": [
+        "I propose that we start earlier.",
+        "He proposed to her on the beach."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-22",
+      "note": "propose to 사람: 청혼하다"
+    },
+    {
+      "id": 87,
+      "word": "reluctant",
+      "meaning": "꺼리는",
+      "examples": [
+        "She was reluctant to accept the offer.",
+        "He gave a reluctant smile."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-22",
+      "note": ""
+    },
+    {
+      "id": 88,
+      "word": "rely",
+      "meaning": "의존하다, 신뢰하다",
+      "examples": [
+        "You can rely on me.",
+        "Many people rely on public transport."
+      ],
+      "importance": 4,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-22",
+      "note": "rely on / 형용사: reliable"
+    },
+    {
+      "id": 89,
+      "word": "reject",
+      "meaning": "거절하다",
+      "examples": [
+        "The company rejected my application.",
+        "He rejected the idea at once."
+      ],
+      "importance": 3,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-23",
+      "note": "reject는 단호한 거절, decline은 정중한 거절"
+    },
+    {
+      "id": 90,
+      "word": "reputation",
+      "meaning": "평판",
+      "examples": [
+        "The restaurant has a good reputation."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-23",
+      "note": ""
+    },
+    {
+      "id": 91,
+      "word": "resist",
+      "meaning": "저항하다",
+      "examples": [
+        "I couldn't resist the chocolate cake.",
+        "The villagers resisted the new road."
+      ],
+      "importance": 3,
+      "category": "감정",
+      "level": 3,
+      "created": "2026-10-23",
+      "note": "can't resist + -ing / 명사: resistance"
+    },
+    {
+      "id": 92,
+      "word": "reveal",
+      "meaning": "드러내다",
+      "examples": [
+        "The survey revealed some surprising results.",
+        "He refused to reveal his name."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 2,
+      "created": "2026-10-23",
+      "note": "반의어: conceal, hide"
+    },
+    {
+      "id": 93,
+      "word": "scarce",
+      "meaning": "부족한, 드문",
+      "examples": [
+        "Water is scarce in the desert.",
+        "Jobs are scarce in this region."
+      ],
+      "importance": 2,
+      "category": "자연",
+      "level": 3,
+      "created": "2026-10-24",
+      "note": ""
+    },
+    {
+      "id": 94,
+      "word": "sensible",
+      "meaning": "분별 있는",
+      "examples": [
+        "That sounds like a sensible idea.",
+        "She made a sensible decision."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-24",
+      "note": "sensible(분별 있는) vs sensitive(민감한) 혼동 주의"
+    },
+    {
+      "id": 95,
+      "word": "sufficient",
+      "meaning": "충분한",
+      "examples": [
+        "We don't have sufficient evidence.",
+        "Ten dollars should be sufficient."
+      ],
+      "importance": 3,
+      "category": "학업",
+      "level": 3,
+      "created": "2026-10-24",
+      "note": "유의어: enough / 반의어: insufficient"
+    },
+    {
+      "id": 96,
+      "word": "tend",
+      "meaning": "~하는 경향이 있다",
+      "examples": [
+        "Prices tend to rise in winter.",
+        "He tends to forget names."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 2,
+      "created": "2026-10-24",
+      "note": ""
+    },
+    {
+      "id": 97,
+      "word": "tolerate",
+      "meaning": "참다, 견디다",
+      "examples": [
+        "I can't tolerate rude behavior.",
+        "These plants tolerate cold weather."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-25",
+      "note": "명사: tolerance"
+    },
+    {
+      "id": 98,
+      "word": "urgent",
+      "meaning": "긴급한",
+      "examples": [
+        "I have an urgent message for you.",
+        "The patient needs urgent care."
+      ],
+      "importance": 4,
+      "category": "비즈니스",
+      "level": 2,
+      "created": "2026-10-25",
+      "note": "명사: urgency / 부사: urgently"
+    },
+    {
+      "id": 99,
+      "word": "vague",
+      "meaning": "모호한",
+      "examples": [
+        "His answer was vague.",
+        "I have only a vague memory of that day."
+      ],
+      "importance": 3,
+      "category": "일상",
+      "level": 3,
+      "created": "2026-10-25",
+      "note": ""
+    },
+    {
+      "id": 100,
+      "word": "witness",
+      "meaning": "목격하다; 목격자",
+      "examples": [
+        "She witnessed the accident from her window."
+      ],
+      "importance": 3,
+      "category": "사회",
+      "level": 3,
+      "created": "2026-10-25",
+      "note": "동사/명사 모두 가능"
+    }
+  ]
+}
