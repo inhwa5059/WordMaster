@@ -8,8 +8,8 @@ type Word = {
   category?: string
 }
 
-type WordData = { words: Word[] }
-type SavedState = { words: Word[]; index: number }
+type WordData = { version?: string; words: Word[] }
+type SavedState = { version?: string; words: Word[]; category?: string | null; index: number }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const app = document.querySelector<HTMLDivElement>('#app')!
@@ -20,10 +20,19 @@ app.innerHTML = `
       <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span> 석현이의 단어 공부장</a>
       <span class="top-note">이석현의 단어장</span>
     </header>
-    <section class="study" aria-labelledby="page-title">
-      <div class="intro">
+    <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
+      <div class="category-intro">
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
-        <h1 id="page-title">석현이의 단어 공부장</h1>
+        <h1 id="category-page-title">어떤 단어부터 공부할까요?</h1>
+        <p class="subtitle">카테고리를 선택하면 단어 20개가 나와요.</p>
+      </div>
+      <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
+    </section>
+    <section id="study" class="study" aria-labelledby="page-title" hidden>
+      <div class="intro">
+        <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 카테고리</button>
+        <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
+        <h1 id="page-title">단어를 하나씩 익혀봐요</h1>
         <p class="subtitle">단어를 듣고, 뜻과 예문을 익혀봐요.</p>
       </div>
       <div class="progress-row">
@@ -78,18 +87,60 @@ const examplesToggle = document.querySelector<HTMLButtonElement>('#examples-togg
 const examplesPanel = document.querySelector<HTMLElement>('#examples-panel')!
 const examplesList = document.querySelector<HTMLOListElement>('#examples-list')!
 const examplesCount = document.querySelector<HTMLSpanElement>('#examples-count')!
+const categoryView = document.querySelector<HTMLElement>('#category-view')!
+const categoryGrid = document.querySelector<HTMLDivElement>('#category-grid')!
+const studyView = document.querySelector<HTMLElement>('#study')!
+const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
+const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
 
 let words: Word[] = []
+let categories: string[] = []
+let wordsByCategory = new Map<string, Word[]>()
+let dataVersion = ''
+let currentCategory: string | null = null
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ words, index: currentIndex } satisfies SavedState))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: dataVersion, words, category: currentCategory, index: currentIndex } satisfies SavedState))
   } catch {
     statusEl.textContent = '브라우저 저장 공간을 사용할 수 없습니다.'
   }
+}
+
+function getCurrentWords(): Word[] {
+  return currentCategory ? wordsByCategory.get(currentCategory) ?? [] : []
+}
+
+function renderCategories() {
+  categoryGrid.replaceChildren(...categories.map((category) => {
+    const button = document.createElement('button')
+    button.className = 'category-button'
+    button.type = 'button'
+    button.setAttribute('aria-label', `카테고리 ${category}, ${wordsByCategory.get(category)?.length ?? 0}개 단어`)
+
+    const number = document.createElement('span')
+    number.className = 'category-number'
+    number.textContent = category.padStart(2, '0')
+    const caption = document.createElement('span')
+    caption.className = 'category-caption'
+    caption.textContent = `${wordsByCategory.get(category)?.length ?? 0} 단어`
+    button.append(number, caption)
+    button.addEventListener('click', () => {
+      currentCategory = category
+      currentIndex = 0
+      revealed = false
+      examplesVisible = false
+      categoryView.hidden = true
+      studyView.hidden = false
+      render()
+      saveState()
+      statusEl.textContent = `카테고리 ${category}, 단어 ${getCurrentWords().length}개를 시작합니다.`
+    })
+    return button
+  }))
 }
 
 function setSpeechFeedback(message: string) {
@@ -98,8 +149,18 @@ function setSpeechFeedback(message: string) {
 }
 
 function render() {
-  const current = words[currentIndex]
+  if (!currentCategory) {
+    categoryView.hidden = false
+    studyView.hidden = true
+    renderCategories()
+    return
+  }
+  categoryView.hidden = true
+  studyView.hidden = false
+  const currentWords = getCurrentWords()
+  const current = currentWords[currentIndex]
   if (!current) return
+  pageTitle.textContent = `카테고리 ${currentCategory}`
   wordEl.textContent = current.word
   meaningEl.textContent = current.meaning
   meaningEl.hidden = !revealed
@@ -107,7 +168,7 @@ function render() {
   flashcard.setAttribute('aria-expanded', String(revealed))
   flashcard.setAttribute('aria-label', `${current.word}. ${revealed ? `뜻: ${current.meaning}. 눌러서 숨기기` : '눌러서 뜻 보기'}`)
   hintEl.textContent = revealed ? '터치해서 단어만 보기' : '터치해서 뜻 보기'
-  counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(words.length).padStart(2, '0')}`
+  counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(currentWords.length).padStart(2, '0')}`
   indexEl.textContent = String(currentIndex + 1).padStart(2, '0')
   categoryEl.textContent = current.category || '내 단어장'
   const examples = current.examples?.filter((example) => example.trim()) ?? []
@@ -122,24 +183,37 @@ function render() {
   examplesToggle.innerHTML = `<span aria-hidden="true">☰</span> ${examplesVisible ? '예시 숨기기' : '예시 보기'}`
   examplesPanel.hidden = !examplesVisible || examples.length === 0
   previousButton.disabled = currentIndex === 0
-  nextButton.disabled = currentIndex === words.length - 1
+  nextButton.disabled = currentIndex === currentWords.length - 1
 }
 
 function moveTo(index: number) {
-  if (index < 0 || index >= words.length) return
+  const currentWords = getCurrentWords()
+  if (index < 0 || index >= currentWords.length) return
   currentIndex = index
   revealed = false
   examplesVisible = false
   window.speechSynthesis?.cancel()
   saveState()
   render()
-  statusEl.textContent = `${currentIndex + 1}번째 단어, ${words[currentIndex].word}`
+  statusEl.textContent = `${currentIndex + 1}번째 단어, ${currentWords[currentIndex].word}`
 }
 
+backCategoriesButton.addEventListener('click', () => {
+  currentCategory = null
+  currentIndex = 0
+  revealed = false
+  examplesVisible = false
+  window.speechSynthesis?.cancel()
+  saveState()
+  render()
+})
+
 flashcard.addEventListener('click', () => {
+  const current = getCurrentWords()[currentIndex]
+  if (!current) return
   revealed = !revealed
   render()
-  statusEl.textContent = revealed ? `뜻: ${words[currentIndex].meaning}` : '뜻을 숨겼습니다.'
+  statusEl.textContent = revealed ? `뜻: ${current.meaning}` : '뜻을 숨겼습니다.'
 })
 previousButton.addEventListener('click', () => moveTo(currentIndex - 1))
 nextButton.addEventListener('click', () => moveTo(currentIndex + 1))
@@ -149,13 +223,15 @@ examplesToggle.addEventListener('click', () => {
   statusEl.textContent = examplesVisible ? '단어 예시를 표시했습니다.' : '단어 예시를 숨겼습니다.'
 })
 speakButton.addEventListener('click', () => {
+  const current = getCurrentWords()[currentIndex]
+  if (!current) return
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
     setSpeechFeedback('이 브라우저는 음성 읽기를 지원하지 않습니다.')
     return
   }
   const speech = window.speechSynthesis
   speech.cancel()
-  const utterance = new SpeechSynthesisUtterance(words[currentIndex].word)
+  const utterance = new SpeechSynthesisUtterance(current.word)
   const voices = speech.getVoices()
   const englishVoice = voices.find((voice) => voice.lang.toLowerCase().replace('_', '-') === 'en-us')
     ?? voices.find((voice) => voice.lang.toLowerCase().startsWith('en'))
@@ -163,7 +239,7 @@ speakButton.addEventListener('click', () => {
   if (englishVoice) utterance.voice = englishVoice
   utterance.rate = 0.88
   utterance.volume = 1
-  utterance.onstart = () => setSpeechFeedback(`“${words[currentIndex].word}” 발음을 재생하고 있어요.`)
+  utterance.onstart = () => setSpeechFeedback(`“${current.word}” 발음을 재생하고 있어요.`)
   utterance.onend = () => setSpeechFeedback('발음 재생이 끝났어요.')
   utterance.onerror = (event) => {
     if (event.error === 'canceled' || event.error === 'interrupted') return
@@ -171,7 +247,7 @@ speakButton.addEventListener('click', () => {
   }
   try {
     speech.speak(utterance)
-    setSpeechFeedback(englishVoice ? `영어 음성으로 “${words[currentIndex].word}”을(를) 재생합니다.` : '기본 음성으로 재생을 요청했습니다. 소리가 안 나면 Android 영어 음성 설정을 확인해 주세요.')
+    setSpeechFeedback(englishVoice ? `영어 음성으로 “${current.word}”을(를) 재생합니다.` : '기본 음성으로 재생을 요청했습니다. 소리가 안 나면 Android 영어 음성 설정을 확인해 주세요.')
   } catch {
     setSpeechFeedback('발음 재생을 시작하지 못했어요. Android의 음성 합성 엔진을 확인해 주세요.')
   }
@@ -182,38 +258,45 @@ document.addEventListener('keydown', (event) => {
 })
 
 async function initialize() {
-  let savedIndex = 0
+  let cachedState: SavedState | null = null
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
       const parsed = JSON.parse(saved) as SavedState
       if (Array.isArray(parsed.words) && parsed.words.length > 0 && parsed.words.every((item) => typeof item.word === 'string' && typeof item.meaning === 'string')) {
-        words = parsed.words
-        savedIndex = Number.isInteger(parsed.index) ? parsed.index : 0
+        cachedState = parsed
       }
     }
   } catch {
-    // Fall back to the bundled sample data if saved data is unavailable or invalid.
+    // Use the published word data if saved browser data is unavailable or invalid.
   }
 
-  if (words.length < 100) {
-    const response = await fetch(`${import.meta.env.BASE_URL}words.json`)
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}words.json`, { cache: 'no-cache' })
     if (!response.ok) throw new Error('단어 데이터를 불러오지 못했습니다.')
     const data = (await response.json()) as WordData
-    if (data.words.length > words.length) words = data.words
+    if (!Array.isArray(data.words) || data.words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
+    words = data.words
+    dataVersion = data.version ?? 'published'
+  } catch (error) {
+    if (!cachedState) throw error
+    words = cachedState.words
+    dataVersion = cachedState.version ?? 'cached'
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
-  currentIndex = Math.min(Math.max(savedIndex, 0), words.length - 1)
+  categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
+  wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
+  // Always start at the category chooser; a selected category is a temporary study view.
+  currentCategory = null
+  currentIndex = 0
   saveState()
   render()
 }
 
 initialize().catch((error: unknown) => {
-  counterEl.textContent = '불러오기 실패'
-  wordEl.textContent = '단어 데이터를 불러오지 못했어요'
-  hintEl.textContent = '페이지를 새로고침해 주세요'
-  previousButton.disabled = true
-  nextButton.disabled = true
+  categoryView.hidden = false
+  studyView.hidden = true
+  categoryGrid.textContent = '단어 데이터를 불러오지 못했어요. 페이지를 새로고침해 주세요.'
   statusEl.textContent = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.'
 })
