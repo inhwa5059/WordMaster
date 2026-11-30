@@ -4,14 +4,28 @@ type Word = {
   id: number
   word: string
   meaning: string
+  importance?: number
   examples?: string[]
   category?: string
 }
 
 type WordData = { version?: string; words: Word[] }
-type SavedState = { version?: string; words: Word[]; category?: string | null; index: number }
+type SavedState = { version?: string; words?: Word[]; category?: string | null; index: number }
+type CachedWords = { version?: string; words: Word[] }
+type Mark = 'again' | 'hard' | 'good' | 'perfect'
+type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
+type StudyCard = { word: Word; review: boolean }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
+const WORD_CACHE_KEY = 'wordmaster.words.v1'
+const MARKS_KEY = 'wordmaster.learning-marks.v1'
+const MARK_LABELS: Record<Mark, string> = { again: '다시', hard: '어려움', good: '좋음', perfect: '완벽' }
+const REVIEW_DELAYS: Record<Mark, number> = {
+  again: 10 * 60 * 1000,
+  hard: 10 * 60 * 1000,
+  good: 24 * 60 * 60 * 1000,
+  perfect: Number.POSITIVE_INFINITY,
+}
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 app.innerHTML = `
@@ -25,6 +39,7 @@ app.innerHTML = `
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="category-page-title">어떤 단어부터 공부할까요?</h1>
         <p class="subtitle">카테고리를 선택하면 단어 20개가 나와요.</p>
+        <button id="export-records" class="export-button" type="button"><span aria-hidden="true">↓</span> 학습 기록 JSON 저장</button>
       </div>
       <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
     </section>
@@ -40,7 +55,7 @@ app.innerHTML = `
         <span id="category" class="category"></span>
       </div>
       <button id="flashcard" class="flashcard" type="button" aria-expanded="false" aria-label="단어 카드. 눌러서 뜻 보기">
-        <span class="card-top"><span class="card-dot"></span><span id="card-hint">터치해서 뜻 보기</span></span>
+        <span class="card-top"><span class="card-dot"></span><span id="card-hint">터치해서 뜻 보기</span><span id="importance-badge" class="importance-badge" hidden></span></span>
         <span class="card-content">
           <span id="word" class="word">잠시만요</span>
           <span id="meaning" class="meaning" hidden></span>
@@ -52,6 +67,17 @@ app.innerHTML = `
         <button id="examples-toggle" class="tool-button" type="button" aria-expanded="false" aria-controls="examples-panel"><span aria-hidden="true">☰</span> 예시 보기</button>
       </div>
       <p id="speech-feedback" class="speech-feedback" aria-live="polite"></p>
+      <div id="mark-controls" class="mark-controls" aria-label="학습 결과 표시">
+        <button class="mark-button mark-again" data-mark="again" type="button"><span class="mark-symbol" aria-hidden="true">↻</span><span>다시</span><small>10분 후</small></button>
+        <button class="mark-button mark-hard" data-mark="hard" type="button"><span class="mark-symbol" aria-hidden="true">⚡</span><span>어려움</span><small>10분 후</small></button>
+        <button class="mark-button mark-good" data-mark="good" type="button"><span class="mark-symbol" aria-hidden="true">✓</span><span>좋음</span><small>1일 후</small></button>
+        <button class="mark-button mark-perfect" data-mark="perfect" type="button"><span class="mark-symbol" aria-hidden="true">✦</span><span>완벽</span><small>다시 안 나옴</small></button>
+      </div>
+      <section id="empty-state" class="empty-state" hidden>
+        <span class="empty-symbol" aria-hidden="true">✦</span>
+        <h2 id="empty-title"></h2>
+        <p id="empty-message"></p>
+      </section>
       <section id="examples-panel" class="examples-panel" aria-label="단어 예시" hidden>
         <div class="examples-heading"><span>EXAMPLES</span><span id="examples-count"></span></div>
         <ol id="examples-list" class="examples-list"></ol>
@@ -87,6 +113,16 @@ const examplesToggle = document.querySelector<HTMLButtonElement>('#examples-togg
 const examplesPanel = document.querySelector<HTMLElement>('#examples-panel')!
 const examplesList = document.querySelector<HTMLOListElement>('#examples-list')!
 const examplesCount = document.querySelector<HTMLSpanElement>('#examples-count')!
+const importanceBadge = document.querySelector<HTMLSpanElement>('#importance-badge')!
+const markControls = document.querySelector<HTMLDivElement>('#mark-controls')!
+const markButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-mark]')]
+const exportRecordsButton = document.querySelector<HTMLButtonElement>('#export-records')!
+const emptyState = document.querySelector<HTMLElement>('#empty-state')!
+const emptyTitle = document.querySelector<HTMLHeadingElement>('#empty-title')!
+const emptyMessage = document.querySelector<HTMLParagraphElement>('#empty-message')!
+const progressRow = document.querySelector<HTMLElement>('.progress-row')!
+const navigationControls = document.querySelector<HTMLElement>('.controls')!
+const keyboardHint = document.querySelector<HTMLElement>('.keyboard-hint')!
 const categoryView = document.querySelector<HTMLElement>('#category-view')!
 const categoryGrid = document.querySelector<HTMLDivElement>('#category-grid')!
 const studyView = document.querySelector<HTMLElement>('#study')!
@@ -101,17 +137,132 @@ let currentCategory: string | null = null
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
+let marks = new Map<number, LearningRecord>()
+let studyDeck: StudyCard[] = []
+let scheduledReviewIds = new Set<number>()
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: dataVersion, words, category: currentCategory, index: currentIndex } satisfies SavedState))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: dataVersion, category: currentCategory, index: currentIndex } satisfies SavedState))
   } catch {
     statusEl.textContent = '브라우저 저장 공간을 사용할 수 없습니다.'
   }
 }
 
+function saveWordCache() {
+  try {
+    localStorage.setItem(WORD_CACHE_KEY, JSON.stringify({ version: dataVersion, words } satisfies CachedWords))
+  } catch {
+    // The app can still use the published words.json if the browser cache is full.
+  }
+}
+
+function saveMarks() {
+  try {
+    const records = [...marks.values()]
+      .sort((a, b) => a.uid - b.uid)
+      .map((record) => ({ UID: record.uid, 마크: MARK_LABELS[record.mark], '최종 학습 일자': record.finalStudyDate }))
+    localStorage.setItem(MARKS_KEY, JSON.stringify(records))
+  } catch {
+    statusEl.textContent = '학습 기록을 브라우저에 저장하지 못했습니다.'
+  }
+}
+
+function parseMark(label: unknown): Mark | null {
+  if (label === '다시') return 'again'
+  if (label === '어려움') return 'hard'
+  if (label === '좋음') return 'good'
+  if (label === '완벽') return 'perfect'
+  return null
+}
+
+function loadMarks() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(MARKS_KEY) ?? '[]') as Array<{ UID: number; 마크: string; '최종 학습 일자': string }>
+    marks = new Map(parsed.flatMap((item) => {
+      const mark = parseMark(item.마크)
+      if (!Number.isInteger(item.UID) || !mark || Number.isNaN(Date.parse(item['최종 학습 일자']))) return []
+      return [[item.UID, { uid: item.UID, mark, finalStudyDate: item['최종 학습 일자'] }]]
+    }))
+  } catch {
+    marks = new Map()
+  }
+}
+
+function exportMarks() {
+  const records = [...marks.values()]
+    .sort((a, b) => a.uid - b.uid)
+    .map((record) => ({ UID: record.uid, 마크: MARK_LABELS[record.mark], '최종 학습 일자': record.finalStudyDate }))
+  const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'seokhyun-learning-records.json'
+  link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  statusEl.textContent = `학습 기록 ${records.length}개를 JSON 파일로 저장했습니다.`
+}
+
 function getCurrentWords(): Word[] {
   return currentCategory ? wordsByCategory.get(currentCategory) ?? [] : []
+}
+
+function isDue(record: LearningRecord, now = Date.now()): boolean {
+  const delay = REVIEW_DELAYS[record.mark]
+  return Number.isFinite(delay) && Date.parse(record.finalStudyDate) + delay <= now
+}
+
+function getAvailableCount(category: string): number {
+  const now = Date.now()
+  return (wordsByCategory.get(category) ?? []).filter((word) => {
+    const record = marks.get(word.id)
+    return !record || (record.mark !== 'perfect' && isDue(record, now))
+  }).length
+}
+
+function buildStudyDeck(category: string): StudyCard[] {
+  const base = wordsByCategory.get(category) ?? []
+  const fresh = base.filter((word) => !marks.has(word.id)).map((word) => ({ word, review: false }))
+  const due = base
+    .filter((word) => {
+      const record = marks.get(word.id)
+      return Boolean(record && record.mark !== 'perfect' && isDue(record))
+    })
+    .map((word) => ({ word, review: true }))
+
+  for (const reviewCard of due.sort(() => Math.random() - 0.5)) {
+    const slots = fresh.map((_, index) => index + 1).filter((index) => !fresh[index - 1]?.review && !fresh[index]?.review)
+    const insertAt = slots.length > 0 ? slots[Math.floor(Math.random() * slots.length)] : fresh.length
+    fresh.splice(insertAt, 0, reviewCard)
+  }
+  scheduledReviewIds = new Set(due.map((item) => item.word.id))
+  return fresh
+}
+
+function insertNewlyDueReviews() {
+  const categoryWords = getCurrentWords()
+  const due = categoryWords.filter((word) => {
+    const record = marks.get(word.id)
+    return Boolean(record && record.mark !== 'perfect' && isDue(record) && !scheduledReviewIds.has(word.id))
+  })
+  for (const word of due.sort(() => Math.random() - 0.5)) {
+    const minOffset = Math.min(2, studyDeck.length - currentIndex)
+    const maxOffset = Math.min(5, studyDeck.length - currentIndex)
+    const offset = minOffset + Math.floor(Math.random() * Math.max(1, maxOffset - minOffset + 1))
+    const insertAt = Math.min(currentIndex + offset, studyDeck.length)
+    studyDeck.splice(insertAt, 0, { word, review: true })
+    scheduledReviewIds.add(word.id)
+  }
+}
+
+function formatNextReview(category: string): string {
+  const next = (wordsByCategory.get(category) ?? [])
+    .map((word) => marks.get(word.id))
+    .filter((record): record is LearningRecord => Boolean(record && record.mark !== 'perfect'))
+    .map((record) => Date.parse(record.finalStudyDate) + REVIEW_DELAYS[record.mark])
+    .filter((time) => time > Date.now())
+    .sort((a, b) => a - b)[0]
+  return next ? new Date(next).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 }
 
 function renderCategories() {
@@ -126,11 +277,15 @@ function renderCategories() {
     number.textContent = category.padStart(2, '0')
     const caption = document.createElement('span')
     caption.className = 'category-caption'
-    caption.textContent = `${wordsByCategory.get(category)?.length ?? 0} 단어`
+    const available = getAvailableCount(category)
+    const categoryWords = wordsByCategory.get(category) ?? []
+    const allPerfect = categoryWords.length > 0 && categoryWords.every((word) => marks.get(word.id)?.mark === 'perfect')
+    caption.textContent = available > 0 ? `${available}개 학습 가능` : allPerfect ? '학습 완료' : '복습 대기'
     button.append(number, caption)
     button.addEventListener('click', () => {
       currentCategory = category
       currentIndex = 0
+      studyDeck = buildStudyDeck(category)
       revealed = false
       examplesVisible = false
       categoryView.hidden = true
@@ -158,8 +313,32 @@ function render() {
   categoryView.hidden = true
   studyView.hidden = false
   const currentWords = getCurrentWords()
-  const current = currentWords[currentIndex]
-  if (!current) return
+  const studyCard = studyDeck[currentIndex]
+  const current = studyCard?.word
+  const hasCard = Boolean(current)
+  progressRow.hidden = !hasCard
+  flashcard.hidden = !hasCard
+  document.querySelector<HTMLElement>('.study-tools')!.hidden = !hasCard
+  speechFeedback.hidden = !hasCard
+  markControls.hidden = !hasCard
+  navigationControls.hidden = !hasCard
+  keyboardHint.hidden = !hasCard
+  emptyState.hidden = hasCard
+  if (!current) {
+    const allPerfect = currentWords.length > 0 && currentWords.every((word) => marks.get(word.id)?.mark === 'perfect')
+    if (allPerfect) {
+      emptyTitle.textContent = '모두 완벽해요!'
+      emptyMessage.textContent = '완벽으로 표시한 단어는 다시 나오지 않습니다.'
+    } else if (studyDeck.length === 0) {
+      const nextReview = formatNextReview(currentCategory)
+      emptyTitle.textContent = '아직 복습할 시간이 아니에요'
+      emptyMessage.textContent = nextReview ? `다음 복습 예정: ${nextReview}` : '다른 카테고리를 공부해 보세요.'
+    } else {
+      emptyTitle.textContent = '이번 학습을 마쳤어요'
+      emptyMessage.textContent = '다른 카테고리를 선택하거나, 복습 시간이 지난 뒤 다시 와 주세요.'
+    }
+    return
+  }
   pageTitle.textContent = `카테고리 ${currentCategory}`
   wordEl.textContent = current.word
   meaningEl.textContent = current.meaning
@@ -168,9 +347,14 @@ function render() {
   flashcard.setAttribute('aria-expanded', String(revealed))
   flashcard.setAttribute('aria-label', `${current.word}. ${revealed ? `뜻: ${current.meaning}. 눌러서 숨기기` : '눌러서 뜻 보기'}`)
   hintEl.textContent = revealed ? '터치해서 단어만 보기' : '터치해서 뜻 보기'
-  counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(currentWords.length).padStart(2, '0')}`
+  counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(studyDeck.length).padStart(2, '0')}`
   indexEl.textContent = String(currentIndex + 1).padStart(2, '0')
-  categoryEl.textContent = current.category || '내 단어장'
+  categoryEl.textContent = `카테고리 ${current.category || currentCategory}${studyCard.review ? ' · 복습' : ''}`
+  const importance = current.importance
+  const importanceLevel = importance === 1 ? 'a' : importance === 2 ? 'b' : importance === 3 ? 'c' : ''
+  importanceBadge.textContent = importanceLevel ? `${importanceLevel.toUpperCase()} · ${importance === 1 ? '중요' : importance === 2 ? '보통' : '낮음'}` : ''
+  importanceBadge.hidden = !importanceLevel
+  importanceBadge.className = `importance-badge${importanceLevel ? ` importance-${importanceLevel}` : ''}`
   const examples = current.examples?.filter((example) => example.trim()) ?? []
   examplesList.replaceChildren(...examples.map((example) => {
     const item = document.createElement('li')
@@ -183,19 +367,35 @@ function render() {
   examplesToggle.innerHTML = `<span aria-hidden="true">☰</span> ${examplesVisible ? '예시 숨기기' : '예시 보기'}`
   examplesPanel.hidden = !examplesVisible || examples.length === 0
   previousButton.disabled = currentIndex === 0
-  nextButton.disabled = currentIndex === currentWords.length - 1
+  nextButton.disabled = false
 }
 
 function moveTo(index: number) {
-  const currentWords = getCurrentWords()
-  if (index < 0 || index >= currentWords.length) return
+  if (index > currentIndex) insertNewlyDueReviews()
+  if (index < 0) return
+  if (index >= studyDeck.length) {
+    currentIndex = studyDeck.length
+    saveState()
+    render()
+    return
+  }
   currentIndex = index
   revealed = false
   examplesVisible = false
   window.speechSynthesis?.cancel()
   saveState()
   render()
-  statusEl.textContent = `${currentIndex + 1}번째 단어, ${currentWords[currentIndex].word}`
+  statusEl.textContent = `${currentIndex + 1}번째 단어, ${studyDeck[currentIndex].word.word}`
+}
+
+function markCurrent(mark: Mark) {
+  const item = studyDeck[currentIndex]
+  if (!item) return
+  marks.set(item.word.id, { uid: item.word.id, mark, finalStudyDate: new Date().toISOString() })
+  if (item.review) scheduledReviewIds.delete(item.word.id)
+  saveMarks()
+  setSpeechFeedback(`${MARK_LABELS[mark]}로 학습 기록을 저장했습니다.`)
+  moveTo(currentIndex + 1)
 }
 
 backCategoriesButton.addEventListener('click', () => {
@@ -207,6 +407,10 @@ backCategoriesButton.addEventListener('click', () => {
   saveState()
   render()
 })
+exportRecordsButton.addEventListener('click', exportMarks)
+for (const button of markButtons) {
+  button.addEventListener('click', () => markCurrent(button.dataset.mark as Mark))
+}
 
 flashcard.addEventListener('click', () => {
   const current = getCurrentWords()[currentIndex]
@@ -258,13 +462,25 @@ document.addEventListener('keydown', (event) => {
 })
 
 async function initialize() {
-  let cachedState: SavedState | null = null
+  let cachedWords: Word[] = []
+  let cachedVersion = 'cached'
   try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved) {
-      const parsed = JSON.parse(saved) as SavedState
-      if (Array.isArray(parsed.words) && parsed.words.length > 0 && parsed.words.every((item) => typeof item.word === 'string' && typeof item.meaning === 'string')) {
-        cachedState = parsed
+    const savedWords = localStorage.getItem(WORD_CACHE_KEY)
+    if (savedWords) {
+      const parsed = JSON.parse(savedWords) as CachedWords
+      if (Array.isArray(parsed.words) && parsed.words.length > 0) {
+        cachedWords = parsed.words
+        cachedVersion = parsed.version ?? cachedVersion
+      }
+    }
+    if (cachedWords.length === 0) {
+      const legacy = localStorage.getItem(STORAGE_KEY)
+      if (legacy) {
+        const parsed = JSON.parse(legacy) as SavedState
+        if (Array.isArray(parsed.words) && parsed.words.length > 0) {
+          cachedWords = parsed.words
+          cachedVersion = parsed.version ?? cachedVersion
+        }
       }
     }
   } catch {
@@ -278,13 +494,15 @@ async function initialize() {
     if (!Array.isArray(data.words) || data.words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
     words = data.words
     dataVersion = data.version ?? 'published'
+    saveWordCache()
   } catch (error) {
-    if (!cachedState) throw error
-    words = cachedState.words
-    dataVersion = cachedState.version ?? 'cached'
+    if (cachedWords.length === 0) throw error
+    words = cachedWords
+    dataVersion = cachedVersion
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
+  loadMarks()
   categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
   wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
   // Always start at the category chooser; a selected category is a temporary study view.
