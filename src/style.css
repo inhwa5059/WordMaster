@@ -175,17 +175,15 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
 .tool-button span { margin-right: 5px; color: var(--green); }
 .speech-feedback { min-height: 16px; margin: 8px 2px 0; color: #788278; text-align: center; font-size: 11px; line-height: 1.45; }
 .speech-feedback:empty { visibility: hidden; }
-.mark-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 11px; }
+.mark-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 11px; }
 .mark-button { min-height: 75px; padding: 7px 3px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid #e4e8e0; border-radius: 13px; background: rgba(255,255,255,.78); color: #4f574f; font-size: 12px; font-weight: 600; cursor: pointer; transition: transform .15s, box-shadow .15s, border-color .15s; }
 .mark-button:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(47,67,46,.08); }
 .mark-button:active { transform: scale(.97); }
 .mark-symbol { font-size: 18px; line-height: 1.2; }
 .mark-button small { color: #90978e; font-size: 8px; font-weight: 400; white-space: nowrap; }
-.mark-again .mark-symbol { color: #648ab0; }
 .mark-hard .mark-symbol { color: #bd7d29; }
 .mark-good .mark-symbol { color: #4a8a64; }
 .mark-perfect .mark-symbol { color: #a276bd; }
-.mark-again:hover { border-color: #b9cce0; }
 .mark-hard:hover { border-color: #e5c999; }
 .mark-good:hover { border-color: #b8d8c2; }
 .mark-perfect:hover { border-color: #d1bddf; }
@@ -197,9 +195,17 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
 .examples-panel { margin: 0; padding: 0 24px 19px; border: 0; border-top: 1px solid #edf0e9; border-radius: 0; background: transparent; }
 .examples-panel[hidden] { display: none; }
 .examples-heading { display: flex; align-items: center; justify-content: space-between; color: #899188; font-size: 10px; font-weight: 700; letter-spacing: .1em; }
-.examples-list { display: grid; gap: 11px; margin: 13px 0 0; padding-left: 22px; color: #4a5149; font-size: 13px; line-height: 1.55; }
+.examples-list { display: grid; gap: 15px; margin: 13px 0 0; padding-left: 22px; color: #4a5149; font-size: 13px; line-height: 1.55; }
 .examples-list li { padding-left: 3px; }
 .examples-list li::marker { color: #78977b; font-size: 11px; }
+.example-sentence { color: #414a41; }
+.example-word-highlight { color: #cf4a43; font-weight: 800; }
+.example-actions { display: flex; gap: 7px; margin-top: 6px; }
+.example-action { min-height: 28px; padding: 3px 9px; border: 1px solid #e0e8dd; border-radius: 8px; background: #fff; color: #526857; font-size: 11px; cursor: pointer; }
+.example-action:hover { border-color: #aec6b0; background: #f7faf5; }
+.example-action:disabled { opacity: .6; }
+.example-translation { margin: 7px 0 0; padding: 8px 10px; border-left: 3px solid #86a98a; border-radius: 0 8px 8px 0; background: #f2f7f0; color: #536552; font-size: 12px; line-height: 1.6; }
+.example-translation[hidden] { display: none; }
 .card-top { display: flex; align-items: center; justify-content: flex-start; gap: 8px; color: #9aa096; font-size: 11px; letter-spacing: .07em; }
 .importance-badge { margin-left: auto; padding: 6px 12px; border-radius: 999px; font-size: 20px; font-weight: 700; letter-spacing: .02em; }
 .importance-badge[hidden] { display: none; }

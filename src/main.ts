@@ -12,7 +12,7 @@ type Word = {
 type WordData = { version?: string; words: Word[] }
 type SavedState = { version?: string; words?: Word[]; category?: string | null; index: number }
 type CachedWords = { version?: string; words: Word[] }
-type Mark = 'again' | 'hard' | 'good' | 'perfect'
+type Mark = 'hard' | 'good' | 'perfect'
 type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
 type QuizMode = 'ko' | 'en' | 'listen' | 'spell'
@@ -22,9 +22,9 @@ const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const WORD_CACHE_KEY = 'wordmaster.words.v1'
 const MARKS_KEY = 'wordmaster.learning-marks.v1'
 const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
-const MARK_LABELS: Record<Mark, string> = { again: '다시', hard: '어려움', good: '좋음', perfect: '완벽' }
+const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
+const MARK_LABELS: Record<Mark, string> = { hard: '어려움', good: '좋음', perfect: '완벽' }
 const REVIEW_DELAYS: Record<Mark, number> = {
-  again: 10 * 60 * 1000,
   hard: 10 * 60 * 1000,
   good: 24 * 60 * 60 * 1000,
   perfect: Number.POSITIVE_INFINITY,
@@ -125,7 +125,6 @@ app.innerHTML = `
       </div>
       <p id="speech-feedback" class="speech-feedback" aria-live="polite"></p>
       <div id="mark-controls" class="mark-controls" aria-label="학습 결과 표시">
-        <button class="mark-button mark-again" data-mark="again" type="button"><span class="mark-symbol" aria-hidden="true">↻</span><span>다시</span><small>10분 후</small></button>
         <button class="mark-button mark-hard" data-mark="hard" type="button"><span class="mark-symbol" aria-hidden="true">⚡</span><span>어려움</span><small>10분 후</small></button>
         <button class="mark-button mark-good" data-mark="good" type="button"><span class="mark-symbol" aria-hidden="true">✓</span><span>좋음</span><small>1일 후</small></button>
         <button class="mark-button mark-perfect" data-mark="perfect" type="button"><span class="mark-symbol" aria-hidden="true">✦</span><span>완벽</span><small>다시 안 나옴</small></button>
@@ -248,6 +247,11 @@ let quizComplete = false
 let chooserMode: 'all' | 'review' | 'weak' = 'all'
 let selectedStudyDate = new Date()
 let listenAutoPlayedIndex = -1
+let exampleTranslations = loadExampleTranslations()
+
+function loadExampleTranslations(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) ?? '{}') as Record<string, string> } catch { return {} }
+}
 
 function localDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -321,7 +325,7 @@ function startCategory(category: string, studyDate = new Date()) {
   selectedStudyDate = studyDate
   currentIndex = 0
   const source = wordsByCategory.get(category) ?? []
-  if (chooserMode === 'weak') studyDeck = source.filter((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? '')).map((word) => ({ word, review: true }))
+  if (chooserMode === 'weak') studyDeck = source.filter((word) => marks.get(word.id)?.mark === 'hard').map((word) => ({ word, review: true }))
   else if (chooserMode === 'review') studyDeck = source.filter((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) }).map((word) => ({ word, review: true }))
   else studyDeck = buildStudyDeck(category)
   scheduledReviewIds = new Set(studyDeck.map((item) => item.word.id))
@@ -359,7 +363,7 @@ function saveMarks() {
 }
 
 function parseMark(label: unknown): Mark | null {
-  if (label === '다시') return 'again'
+  if (label === '다시') return 'hard'
   if (label === '어려움') return 'hard'
   if (label === '좋음') return 'good'
   if (label === '완벽') return 'perfect'
@@ -444,7 +448,7 @@ function formatNextReview(category: string): string {
 function renderCategories() {
   const visibleCategories = categories.filter((category) => {
     const categoryWords = wordsByCategory.get(category) ?? []
-    if (chooserMode === 'weak') return categoryWords.some((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? ''))
+    if (chooserMode === 'weak') return categoryWords.some((word) => marks.get(word.id)?.mark === 'hard')
     if (chooserMode === 'review') return categoryWords.some((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) })
     return true
   })
@@ -469,7 +473,7 @@ function renderCategories() {
     const caption = document.createElement('span')
     caption.className = 'category-caption'
     const available = chooserMode === 'weak'
-      ? categoryWords.filter((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? '')).length
+      ? categoryWords.filter((word) => marks.get(word.id)?.mark === 'hard').length
       : chooserMode === 'review'
         ? categoryWords.filter((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) }).length
         : getAvailableCount(category)
@@ -565,7 +569,9 @@ function renderQuiz() {
       const selected = question.options.find((option) => option.id === selectedId)
       const prompt = mode === 'ko' || mode === 'listen' ? question.answer.word : question.answer.meaning
       const expected = mode === 'ko' || mode === 'listen' ? question.answer.meaning : question.answer.word
-      const selectedText = mode === 'spell' ? quizSpellResponses[index]?.join('') || '입력 안 함' : selected ? (mode === 'ko' || mode === 'listen' ? selected.meaning : selected.word) : '선택 안 함'
+      const spelling = [...question.answer.word]
+      question.maskedIndices?.forEach((letterIndex, hiddenIndex) => { spelling[letterIndex] = quizSpellResponses[index]?.[hiddenIndex] || '＿' })
+      const selectedText = mode === 'spell' ? spelling.join('') : selected ? (mode === 'ko' || mode === 'listen' ? selected.meaning : selected.word) : '선택 안 함'
       return [{ index, prompt, expected, selectedText }]
     })
     if (mistakes.length === 0) {
@@ -618,8 +624,23 @@ function renderQuiz() {
       const hiddenIndex = hiddenPositions.get(position)
       if (hiddenIndex === undefined) { const visible = document.createElement('span'); visible.textContent = char; spelling.append(visible); return }
       const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = quizSpellResponses[quizIndex]?.[hiddenIndex] ?? ''
-      input.addEventListener('input', () => { quizSpellResponses[quizIndex][hiddenIndex] = input.value.slice(-1); quizFeedback.textContent = '빈칸의 철자를 입력하세요.'; quizNextButton.disabled = quizSpellResponses[quizIndex].some((letter) => !letter) })
-      input.addEventListener('keydown', (event) => { if (event.key === 'Backspace' && !input.value) (spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex - 1])?.focus() })
+      input.addEventListener('input', () => {
+        input.value = input.value.slice(-1).toLowerCase()
+        quizSpellResponses[quizIndex][hiddenIndex] = input.value
+        const nextInput = spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex + 1]
+        if (input.value && nextInput) nextInput.focus()
+        const incomplete = quizSpellResponses[quizIndex].some((letter) => !letter)
+        quizFeedback.textContent = incomplete ? '빈칸의 철자를 입력하세요.' : '모두 입력했어요. 답을 확인해 보세요.'
+        quizNextButton.disabled = incomplete
+      })
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Backspace') return
+        const previousInput = spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex - 1]
+        if (input.value) {
+          event.preventDefault(); input.value = ''; quizSpellResponses[quizIndex][hiddenIndex] = ''
+          quizNextButton.disabled = true; quizFeedback.textContent = '빈칸의 철자를 입력하세요.'
+        } else previousInput?.focus()
+      })
       spelling.append(input)
     })
     quizOptionsEl.replaceChildren(spelling)
@@ -725,7 +746,48 @@ function render() {
   const examples = current.examples?.filter((example) => example.trim()) ?? []
   examplesList.replaceChildren(...examples.map((example) => {
     const item = document.createElement('li')
-    item.textContent = example
+    item.className = 'example-item'
+    const sentence = document.createElement('div')
+    sentence.className = 'example-sentence'
+    const escapedWord = current.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const expression = new RegExp(`\\b(${escapedWord})\\b`, 'gi')
+    let previousIndex = 0
+    for (const match of example.matchAll(expression)) {
+      const index = match.index ?? 0
+      sentence.append(document.createTextNode(example.slice(previousIndex, index)))
+      const highlighted = document.createElement('strong')
+      highlighted.className = 'example-word-highlight'
+      highlighted.textContent = match[0]
+      sentence.append(highlighted)
+      previousIndex = index + match[0].length
+    }
+    sentence.append(document.createTextNode(example.slice(previousIndex)))
+
+    const actions = document.createElement('div')
+    actions.className = 'example-actions'
+    const readButton = document.createElement('button')
+    readButton.className = 'example-action'
+    readButton.type = 'button'
+    readButton.textContent = '🔊 읽기'
+    readButton.setAttribute('aria-label', '예문 읽기')
+    readButton.addEventListener('click', () => speakExample(example))
+    const translateButton = document.createElement('button')
+    translateButton.className = 'example-action'
+    translateButton.type = 'button'
+    translateButton.textContent = '번역 보기'
+    translateButton.setAttribute('aria-expanded', 'false')
+    const translation = document.createElement('p')
+    translation.className = 'example-translation'
+    translation.hidden = true
+    translateButton.addEventListener('click', async () => {
+      const willShow = translation.hidden
+      translation.hidden = !willShow
+      translateButton.textContent = willShow ? '번역 숨기기' : '번역 보기'
+      translateButton.setAttribute('aria-expanded', String(willShow))
+      if (willShow) await loadExampleTranslation(example, translation, translateButton)
+    })
+    actions.append(readButton, translateButton)
+    item.append(sentence, actions, translation)
     return item
   }))
   examplesCount.textContent = `${examples.length}개`
@@ -872,11 +934,56 @@ function speakQuizWord(current: Word) {
   const speech = window.speechSynthesis
   speech.cancel()
   const utterance = new SpeechSynthesisUtterance(current.word)
-  const voice = speech.getVoices().find((item) => item.lang.toLowerCase().startsWith('en'))
+  const englishVoices = speech.getVoices().filter((item) => item.lang.toLowerCase().startsWith('en'))
+  const femaleNames = /female|zira|aria|jenny|ava|samantha|karen|victoria|susan|hazel|sonia|libby|natasha|olivia|emma|allison|joanna|kendra|kimberly|salli|ivy|tessa|moira|fiona/i
+  const voice = englishVoices.find((item) => femaleNames.test(item.name) && item.lang.toLowerCase().replace('_', '-').startsWith('en-us'))
+    ?? englishVoices.find((item) => femaleNames.test(item.name))
+    ?? englishVoices.find((item) => item.lang.toLowerCase().replace('_', '-').startsWith('en-us'))
+    ?? englishVoices[0]
   utterance.lang = voice?.lang ?? 'en-US'
   if (voice) utterance.voice = voice
   utterance.rate = 0.88
+  if (!voice || !femaleNames.test(voice.name)) utterance.pitch = 1.16
   speech.speak(utterance)
+}
+
+function speakExample(example: string) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return
+  const speech = window.speechSynthesis
+  speech.cancel()
+  const utterance = new SpeechSynthesisUtterance(example)
+  const voice = speech.getVoices().find((item) => item.lang.toLowerCase().replace('_', '-').startsWith('en-us'))
+    ?? speech.getVoices().find((item) => item.lang.toLowerCase().startsWith('en'))
+  utterance.lang = voice?.lang ?? 'en-US'
+  if (voice) utterance.voice = voice
+  utterance.rate = 0.9
+  speech.speak(utterance)
+}
+
+async function loadExampleTranslation(example: string, output: HTMLParagraphElement, button: HTMLButtonElement) {
+  const cached = exampleTranslations[example]
+  if (cached) { output.textContent = cached; return }
+  output.textContent = '번역을 불러오는 중…'
+  button.disabled = true
+  try {
+    const query = new URLSearchParams({ q: example, langpair: 'en|ko' })
+    const response = await fetch(`https://api.mymemory.translated.net/get?${query}`)
+    if (!response.ok) throw new Error('translation request failed')
+    const data = await response.json() as { responseStatus?: number; responseData?: { translatedText?: string } }
+    const rawTranslation = data.responseData?.translatedText
+    if (data.responseStatus !== 200 || !rawTranslation) throw new Error('translation unavailable')
+    const decoded = document.createElement('textarea')
+    decoded.innerHTML = rawTranslation
+    const translation = decoded.value.trim()
+    if (!translation) throw new Error('empty translation')
+    exampleTranslations[example] = translation
+    localStorage.setItem(TRANSLATION_CACHE_KEY, JSON.stringify(exampleTranslations))
+    output.textContent = translation
+  } catch {
+    output.textContent = '번역을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'
+  } finally {
+    button.disabled = false
+  }
 }
 speakButton.addEventListener('click', () => {
   const current = studyDeck[currentIndex]?.word
