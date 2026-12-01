@@ -31,6 +31,9 @@ const REVIEW_DELAYS: Record<Mark, number> = {
 const app = document.querySelector<HTMLDivElement>('#app')!
 
 app.innerHTML = `
+  <section id="opening" class="opening" aria-label="석현이의 영어 단어장">
+    <div class="opening-content"><h1>석현이의 영어 단어장</h1><img src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="영어를 공부하는 공룡" /></div>
+  </section>
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span> 석현이의 단어 공부장</a>
@@ -48,11 +51,34 @@ app.innerHTML = `
     <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
       <div class="category-intro">
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
-        <h1 id="category-page-title">어떤 단어부터 공부할까요?</h1>
-        <p class="subtitle">카테고리를 선택하면 단어 20개가 나와요.</p>
+        <h1 id="category-page-title">오늘도 한 걸음씩!</h1>
+        <p class="subtitle">매일 단어 20개를 익혀 보아요.</p>
       </div>
-      <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
-      <div class="quiz-launcher">
+      <section class="daily-goal" aria-label="오늘의 학습 목표">
+        <div class="goal-heading"><h2>오늘의 학습 목표</h2><span id="goal-count">0 / 20개</span></div>
+        <div class="goal-track" role="progressbar" aria-label="오늘 학습한 단어" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="goal-fill"></span></div>
+        <p id="goal-caption">오늘의 단어를 학습해 목표를 채워 보세요.</p>
+      </section>
+      <div class="home-tiles" aria-label="학습 메뉴">
+        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘의 섹션 확인</small></button>
+        <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
+        <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
+        <button class="home-tile tile-weak" id="tile-weak" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
+      </div>
+      <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-title">
+        <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button><h2 id="calendar-title"></h2></div>
+        <p class="calendar-caption">날짜마다 배정된 섹션을 선택해 학습하세요. 오늘은 초록색으로 표시돼요.</p>
+        <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+        <div id="calendar-grid" class="calendar-grid" aria-label="학습 달력"></div>
+      </section>
+      <div id="menu-subview" hidden>
+        <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
+      </div>
+      <div id="category-picker" hidden>
+        <h2 id="picker-title" class="picker-title">오늘의 섹션</h2>
+        <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
+      </div>
+      <div class="quiz-launcher" hidden>
         <p class="eyebrow">랜덤으로 실력 확인하기</p>
         <div class="quiz-launch-buttons">
           <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 단어 퀴즈 (한)</button>
@@ -162,6 +188,17 @@ const dadNoteTrigger = document.querySelector<HTMLButtonElement>('#dad-note-trig
 const dadNoteClose = document.querySelector<HTMLButtonElement>('#dad-note-close')!
 const categoryView = document.querySelector<HTMLElement>('#category-view')!
 const categoryGrid = document.querySelector<HTMLDivElement>('#category-grid')!
+const calendarPanel = document.querySelector<HTMLElement>('#calendar-panel')!
+const calendarGrid = document.querySelector<HTMLDivElement>('#calendar-grid')!
+const calendarTitle = document.querySelector<HTMLHeadingElement>('#calendar-title')!
+const categoryPicker = document.querySelector<HTMLElement>('#category-picker')!
+const pickerTitle = document.querySelector<HTMLHeadingElement>('#picker-title')!
+const quizLauncher = document.querySelector<HTMLElement>('.quiz-launcher')!
+const menuSubview = document.querySelector<HTMLElement>('#menu-subview')!
+const goalCount = document.querySelector<HTMLSpanElement>('#goal-count')!
+const goalFill = document.querySelector<HTMLSpanElement>('#goal-fill')!
+const goalTrack = document.querySelector<HTMLElement>('.goal-track')!
+const goalCaption = document.querySelector<HTMLParagraphElement>('#goal-caption')!
 const studyView = document.querySelector<HTMLElement>('#study')!
 const quizView = document.querySelector<HTMLElement>('#quiz-view')!
 const startKoreanQuizButton = document.querySelector<HTMLButtonElement>('#start-korean-quiz')!
@@ -201,6 +238,65 @@ let quizQuestions: QuizQuestion[] = []
 let quizAnswers: Array<number | null> = []
 let quizIndex = 0
 let quizComplete = false
+let chooserMode: 'all' | 'review' | 'weak' = 'all'
+
+function localDateKey(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function dailyStudyCount(): number {
+  try { return Number(localStorage.getItem(`wordmaster.daily.${localDateKey()}`) ?? 0) || 0 } catch { return 0 }
+}
+
+function renderDailyGoal() {
+  const count = Math.min(20, dailyStudyCount())
+  goalCount.textContent = `${count} / 20개`
+  goalFill.style.width = `${count * 5}%`
+  goalTrack.setAttribute('aria-valuenow', String(count))
+  goalCaption.textContent = count >= 20 ? '오늘의 학습 목표를 달성했어요! 멋져요.' : `오늘 ${20 - count}개를 더 학습하면 목표를 달성해요.`
+}
+
+function sectionForDate(date: Date): string {
+  const start = new Date(2026, 0, 1)
+  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const days = Math.floor((target.getTime() - start.getTime()) / 86400000)
+  return String(((days % 50) + 50) % 50 + 1)
+}
+
+function renderCalendar() {
+  const now = new Date()
+  calendarTitle.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`
+  const firstWeekday = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const cells: HTMLElement[] = Array.from({ length: firstWeekday }, () => {
+    const blank = document.createElement('span'); blank.className = 'calendar-blank'; blank.setAttribute('aria-hidden', 'true'); return blank
+  })
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(now.getFullYear(), now.getMonth(), day)
+    const section = sectionForDate(date)
+    const button = document.createElement('button')
+    button.type = 'button'; button.className = `calendar-day${day === now.getDate() ? ' is-today' : ''}`
+    button.setAttribute('aria-label', `${now.getMonth() + 1}월 ${day}일, 섹션 ${section}${day === now.getDate() ? ', 오늘' : ''}`)
+    button.innerHTML = `<span class="calendar-date">${day}</span><span class="calendar-section">섹션 ${section}</span>`
+    button.addEventListener('click', () => startCategory(section))
+    cells.push(button)
+  }
+  calendarGrid.replaceChildren(...cells)
+}
+
+function startCategory(category: string) {
+  currentCategory = category
+  currentIndex = 0
+  const source = wordsByCategory.get(category) ?? []
+  if (chooserMode === 'weak') studyDeck = source.filter((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? '')).map((word) => ({ word, review: true }))
+  else if (chooserMode === 'review') studyDeck = source.filter((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) }).map((word) => ({ word, review: true }))
+  else studyDeck = buildStudyDeck(category)
+  scheduledReviewIds = new Set(studyDeck.map((item) => item.word.id))
+  revealed = false; examplesVisible = false; categoryView.hidden = true; studyView.hidden = false
+  render(); saveState()
+  const firstCard = studyDeck[0]
+  if (firstCard) speakWord(firstCard.word)
+}
 
 function saveState() {
   try {
@@ -313,7 +409,13 @@ function formatNextReview(category: string): string {
 }
 
 function renderCategories() {
-  categoryGrid.replaceChildren(...categories.map((category) => {
+  const visibleCategories = categories.filter((category) => {
+    const categoryWords = wordsByCategory.get(category) ?? []
+    if (chooserMode === 'weak') return categoryWords.some((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? ''))
+    if (chooserMode === 'review') return categoryWords.some((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) })
+    return true
+  })
+  categoryGrid.replaceChildren(...visibleCategories.map((category) => {
     const button = document.createElement('button')
     button.className = 'category-button'
     button.type = 'button'
@@ -333,7 +435,11 @@ function renderCategories() {
     number.textContent = category.padStart(2, '0')
     const caption = document.createElement('span')
     caption.className = 'category-caption'
-    const available = getAvailableCount(category)
+    const available = chooserMode === 'weak'
+      ? categoryWords.filter((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? '')).length
+      : chooserMode === 'review'
+        ? categoryWords.filter((word) => { const mark = marks.get(word.id); return Boolean(mark && mark.mark !== 'perfect' && isDue(mark)) }).length
+        : getAvailableCount(category)
     const allPerfect = categoryWords.length > 0 && categoryWords.every((word) => marks.get(word.id)?.mark === 'perfect')
     caption.textContent = available > 0 ? `${available}/${categoryWords.length}` : allPerfect ? '완료' : '대기'
     const footer = document.createElement('span')
@@ -348,20 +454,7 @@ function renderCategories() {
     check.setAttribute('aria-hidden', 'true')
     footer.append(date, check)
     button.append(number, caption, footer)
-    button.addEventListener('click', () => {
-      currentCategory = category
-      currentIndex = 0
-      studyDeck = buildStudyDeck(category)
-      revealed = false
-      examplesVisible = false
-      categoryView.hidden = true
-      studyView.hidden = false
-      render()
-      saveState()
-      statusEl.textContent = `카테고리 ${category}, 단어 ${getCurrentWords().length}개를 시작합니다.`
-      const firstCard = studyDeck[currentIndex]
-      if (firstCard) speakWord(firstCard.word)
-    })
+    button.addEventListener('click', () => startCategory(category))
     return button
   }))
 }
@@ -483,6 +576,15 @@ function returnToMenu() {
   quizView.hidden = true
   studyView.hidden = true
   categoryView.hidden = false
+  calendarPanel.hidden = true
+  categoryPicker.hidden = true
+  quizLauncher.hidden = true
+  menuSubview.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = false
+  document.querySelector<HTMLElement>('.daily-goal')!.hidden = false
+  document.querySelector<HTMLElement>('.category-intro')!.hidden = false
+  chooserMode = 'all'
+  renderDailyGoal()
   renderCategories()
 }
 
@@ -581,6 +683,11 @@ function markCurrent(mark: Mark) {
   marks.set(item.word.id, { uid: item.word.id, mark, finalStudyDate: new Date().toISOString() })
   if (item.review) scheduledReviewIds.delete(item.word.id)
   saveMarks()
+  try {
+    const key = `wordmaster.daily.${localDateKey()}`
+    localStorage.setItem(key, String(dailyStudyCount() + 1))
+    renderDailyGoal()
+  } catch { /* Progress remains available for the current session. */ }
   setSpeechFeedback(`${MARK_LABELS[mark]}로 학습 기록을 저장했습니다.`)
   moveTo(currentIndex + 1)
 }
@@ -592,7 +699,7 @@ backCategoriesButton.addEventListener('click', () => {
   examplesVisible = false
   window.speechSynthesis?.cancel()
   saveState()
-  render()
+  returnToMenu()
 })
 dadNoteTrigger.addEventListener('click', () => dadNote.showModal())
 dadNoteClose.addEventListener('click', () => dadNote.close())
@@ -601,6 +708,25 @@ dadNote.addEventListener('click', (event) => {
 })
 startKoreanQuizButton.addEventListener('click', () => startQuiz('ko'))
 startEnglishQuizButton.addEventListener('click', () => startQuiz('en'))
+document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => {
+  chooserMode = 'all'; renderCalendar(); calendarPanel.hidden = false; categoryPicker.hidden = true
+  quizLauncher.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+})
+document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click', () => {
+  quizLauncher.hidden = false; categoryPicker.hidden = true; calendarPanel.hidden = true
+  menuSubview.hidden = false
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+})
+document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('click', () => showCategoryPicker('review', '스마트 복습할 섹션'))
+document.querySelector<HTMLButtonElement>('#tile-weak')!.addEventListener('click', () => showCategoryPicker('weak', '취약 단어가 있는 섹션'))
+document.querySelector<HTMLButtonElement>('#calendar-back')!.addEventListener('click', returnToMenu)
+document.querySelector<HTMLButtonElement>('#subview-back')!.addEventListener('click', returnToMenu)
+function showCategoryPicker(mode: 'review' | 'weak', title: string) {
+  chooserMode = mode; pickerTitle.textContent = title; renderCategories()
+  calendarPanel.hidden = true; categoryPicker.hidden = false; quizLauncher.hidden = true
+  menuSubview.hidden = false
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+}
 quizHomeButton.addEventListener('click', returnToMenu)
 quizResultHomeButton.addEventListener('click', returnToMenu)
 quizRetryButton.addEventListener('click', () => {
@@ -620,7 +746,7 @@ for (const button of markButtons) {
 }
 
 flashcard.addEventListener('click', () => {
-  const current = getCurrentWords()[currentIndex]
+  const current = studyDeck[currentIndex]?.word
   if (!current) return
   revealed = !revealed
   render()
@@ -660,7 +786,7 @@ function speakWord(current: Word) {
   }
 }
 speakButton.addEventListener('click', () => {
-  const current = getCurrentWords()[currentIndex]
+  const current = studyDeck[currentIndex]?.word
   if (current) speakWord(current)
 })
 async function initialize() {
@@ -711,6 +837,9 @@ async function initialize() {
   currentCategory = null
   currentIndex = 0
   saveState()
+  const splash = document.querySelector<HTMLElement>('#opening')
+  if (splash) window.setTimeout(() => splash.classList.add('opening-done'), 1300)
+  renderDailyGoal()
   render()
 }
 
