@@ -15,12 +15,13 @@ type CachedWords = { version?: string; words: Word[] }
 type Mark = 'again' | 'hard' | 'good' | 'perfect'
 type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
-type QuizMode = 'ko' | 'en'
-type QuizQuestion = { answer: Word; options: Word[] }
+type QuizMode = 'ko' | 'en' | 'listen' | 'spell'
+type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[] }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const WORD_CACHE_KEY = 'wordmaster.words.v1'
 const MARKS_KEY = 'wordmaster.learning-marks.v1'
+const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
 const MARK_LABELS: Record<Mark, string> = { again: '다시', hard: '어려움', good: '좋음', perfect: '완벽' }
 const REVIEW_DELAYS: Record<Mark, number> = {
   again: 10 * 60 * 1000,
@@ -60,14 +61,14 @@ app.innerHTML = `
         <p id="goal-caption">오늘의 단어를 학습해 목표를 채워 보세요.</p>
       </section>
       <div class="home-tiles" aria-label="학습 메뉴">
-        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘의 섹션 확인</small></button>
+        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘 공부할 날짜 확인</small></button>
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
         <button class="home-tile tile-weak" id="tile-weak" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
       </div>
       <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-title">
         <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button><h2 id="calendar-title"></h2></div>
-        <p class="calendar-caption">날짜마다 배정된 섹션을 선택해 학습하세요. 오늘은 초록색으로 표시돼요.</p>
+        <p class="calendar-caption">공부할 날짜를 선택하세요. 오늘은 분홍색, 학습을 마친 날은 파란색으로 표시돼요.</p>
         <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div id="calendar-grid" class="calendar-grid" aria-label="학습 달력"></div>
       </section>
@@ -75,20 +76,22 @@ app.innerHTML = `
         <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
       </div>
       <div id="category-picker" hidden>
-        <h2 id="picker-title" class="picker-title">오늘의 섹션</h2>
+        <h2 id="picker-title" class="picker-title">오늘의 학습</h2>
         <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
       </div>
       <div class="quiz-launcher" hidden>
         <p class="eyebrow">랜덤으로 실력 확인하기</p>
         <div class="quiz-launch-buttons">
-          <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 단어 퀴즈 (한)</button>
-          <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 퀴즈 (영)</button>
+          <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 뜻 고르기</button>
+          <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 고르기</button>
+          <button id="start-listen-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">♫</span> 듣기 퀴즈 <small>10문제</small></button>
+          <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">⌨</span> 철자 완성 <small>10문제</small></button>
         </div>
       </div>
     </section>
     <section id="study" class="study" aria-labelledby="page-title" hidden>
       <div class="intro">
-        <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 카테고리</button>
+        <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="page-title">단어를 하나씩 익혀봐요</h1>
         <p class="subtitle">단어를 듣고, 뜻과 예문을 익혀봐요.</p>
@@ -138,7 +141,7 @@ app.innerHTML = `
       <div id="quiz-play">
         <p class="eyebrow">랜덤 객관식 퀴즈</p>
         <h1 id="quiz-title"></h1>
-        <div class="quiz-progress"><span id="quiz-counter"></span><span>총 20문제</span></div>
+      <div class="quiz-progress"><span id="quiz-counter"></span><span id="quiz-total"></span></div>
         <p id="quiz-instruction" class="quiz-instruction"></p>
         <div class="quiz-question-card"><p id="quiz-question" class="quiz-question"></p></div>
         <div id="quiz-options" class="quiz-options" role="group" aria-label="답 보기"></div>
@@ -203,6 +206,8 @@ const studyView = document.querySelector<HTMLElement>('#study')!
 const quizView = document.querySelector<HTMLElement>('#quiz-view')!
 const startKoreanQuizButton = document.querySelector<HTMLButtonElement>('#start-korean-quiz')!
 const startEnglishQuizButton = document.querySelector<HTMLButtonElement>('#start-english-quiz')!
+const startListenQuizButton = document.querySelector<HTMLButtonElement>('#start-listen-quiz')!
+const startSpellQuizButton = document.querySelector<HTMLButtonElement>('#start-spell-quiz')!
 const quizHomeButton = document.querySelector<HTMLButtonElement>('#quiz-home')!
 const quizResultHomeButton = document.querySelector<HTMLButtonElement>('#quiz-result-home')!
 const quizRetryButton = document.querySelector<HTMLButtonElement>('#quiz-retry')!
@@ -210,6 +215,7 @@ const quizPlay = document.querySelector<HTMLDivElement>('#quiz-play')!
 const quizResult = document.querySelector<HTMLDivElement>('#quiz-result')!
 const quizTitle = document.querySelector<HTMLHeadingElement>('#quiz-title')!
 const quizCounter = document.querySelector<HTMLSpanElement>('#quiz-counter')!
+const quizTotal = document.querySelector<HTMLSpanElement>('#quiz-total')!
 const quizInstruction = document.querySelector<HTMLParagraphElement>('#quiz-instruction')!
 const quizQuestionEl = document.querySelector<HTMLParagraphElement>('#quiz-question')!
 const quizOptionsEl = document.querySelector<HTMLDivElement>('#quiz-options')!
@@ -236,9 +242,12 @@ let scheduledReviewIds = new Set<number>()
 let quizMode: QuizMode | null = null
 let quizQuestions: QuizQuestion[] = []
 let quizAnswers: Array<number | null> = []
+let quizSpellResponses: string[][] = []
 let quizIndex = 0
 let quizComplete = false
 let chooserMode: 'all' | 'review' | 'weak' = 'all'
+let selectedStudyDate = new Date()
+let listenAutoPlayedIndex = -1
 
 function localDateKey(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
@@ -263,6 +272,26 @@ function sectionForDate(date: Date): string {
   return String(((days % 50) + 50) % 50 + 1)
 }
 
+function completedDays(): Set<string> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COMPLETED_DAYS_KEY) ?? '[]')
+    return new Set(Array.isArray(saved) ? saved.filter((value): value is string => typeof value === 'string') : [])
+  } catch { return new Set() }
+}
+
+function updateCompletedDay(category: string) {
+  const day = localDateKey()
+  const sectionWords = wordsByCategory.get(category) ?? []
+  if (!sectionWords.length || !sectionWords.every((word) => {
+    const date = marks.get(word.id)?.finalStudyDate
+    return date && localDateKey(new Date(date)) === day
+  })) return
+  try {
+    const done = completedDays(); done.add(day)
+    localStorage.setItem(COMPLETED_DAYS_KEY, JSON.stringify([...done].sort()))
+  } catch { /* Calendar completion can be retried on the next mark. */ }
+}
+
 function renderCalendar() {
   const now = new Date()
   calendarTitle.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`
@@ -274,18 +303,22 @@ function renderCalendar() {
   for (let day = 1; day <= daysInMonth; day += 1) {
     const date = new Date(now.getFullYear(), now.getMonth(), day)
     const section = sectionForDate(date)
+    const dateKey = localDateKey(date)
+    const isToday = day === now.getDate()
+    const isComplete = completedDays().has(dateKey)
     const button = document.createElement('button')
-    button.type = 'button'; button.className = `calendar-day${day === now.getDate() ? ' is-today' : ''}`
-    button.setAttribute('aria-label', `${now.getMonth() + 1}월 ${day}일, 섹션 ${section}${day === now.getDate() ? ', 오늘' : ''}`)
-    button.innerHTML = `<span class="calendar-date">${day}</span><span class="calendar-section">섹션 ${section}</span>`
-    button.addEventListener('click', () => startCategory(section))
+    button.type = 'button'; button.className = `calendar-day${isComplete ? ' is-complete' : ''}${isToday ? ' is-today' : ''}`
+    button.setAttribute('aria-label', `${now.getMonth() + 1}월 ${day}일${isToday ? ', 오늘' : ''}${isComplete ? ', 학습 완료' : ''}`)
+    button.innerHTML = `<span class="calendar-date">${day}일</span>${isComplete ? '<span class="calendar-check" aria-hidden="true">✓</span>' : ''}`
+    button.addEventListener('click', () => startCategory(section, date))
     cells.push(button)
   }
   calendarGrid.replaceChildren(...cells)
 }
 
-function startCategory(category: string) {
+function startCategory(category: string, studyDate = new Date()) {
   currentCategory = category
+  selectedStudyDate = studyDate
   currentIndex = 0
   const source = wordsByCategory.get(category) ?? []
   if (chooserMode === 'weak') studyDeck = source.filter((word) => ['again', 'hard'].includes(marks.get(word.id)?.mark ?? '')).map((word) => ({ word, review: true }))
@@ -469,9 +502,9 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
-  const answers = shuffled(words).slice(0, 20)
+  const answers = shuffled(words).slice(0, mode === 'listen' || mode === 'spell' ? 10 : 20)
   return answers.map((answer) => {
-    const getChoiceText = (word: Word) => mode === 'ko' ? word.meaning : word.word
+    const getChoiceText = (word: Word) => mode === 'ko' || mode === 'listen' ? word.meaning : word.word
     const seen = new Set([getChoiceText(answer)])
     const distractors = shuffled(words).filter((word) => {
       if (word.id === answer.id) return false
@@ -479,19 +512,27 @@ function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
       if (seen.has(choice)) return false
       seen.add(choice)
       return true
-    }).slice(0, 4)
-    return { answer, options: shuffled([answer, ...distractors]) }
+    }).slice(0, mode === 'listen' ? 3 : 4)
+    const question: QuizQuestion = { answer, options: shuffled([answer, ...distractors]) }
+    if (mode === 'spell') {
+      const letters = [...answer.word].map((char, index) => /[a-z]/i.test(char) ? index : -1).filter((index) => index >= 0)
+      const hiddenCount = Math.max(1, Math.round(letters.length / 2))
+      question.maskedIndices = shuffled(letters).slice(0, hiddenCount).sort((a, b) => a - b)
+    }
+    return question
   })
 }
 
 function startQuiz(mode: QuizMode) {
-  if (words.length < 20) {
-    statusEl.textContent = '퀴즈를 만들 단어가 20개보다 적습니다.'
+  const questionCount = mode === 'listen' || mode === 'spell' ? 10 : 20
+  if (words.length < questionCount) {
+    statusEl.textContent = `퀴즈를 만들 단어가 ${questionCount}개보다 적습니다.`
     return
   }
   quizMode = mode
   quizQuestions = makeQuizQuestions(mode)
   quizAnswers = Array(quizQuestions.length).fill(null)
+  quizSpellResponses = quizQuestions.map((question) => (question.maskedIndices ?? []).map(() => ''))
   quizIndex = 0
   quizComplete = false
   categoryView.hidden = true
@@ -505,21 +546,26 @@ function renderQuiz() {
   if (!mode) return
   quizPlay.hidden = quizComplete
   quizResult.hidden = !quizComplete
-  quizTitle.textContent = mode === 'ko' ? '단어 퀴즈 (한)' : '단어 퀴즈 (영)'
+  quizTitle.textContent = ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', spell: '철자 완성' })[mode]
 
   if (quizComplete) {
-    const correctCount = quizQuestions.reduce((count, question, index) => count + Number(quizAnswers[index] === question.answer.id), 0)
+    const correctCount = quizQuestions.reduce((count, question, index) => count + Number(mode === 'spell'
+      ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
+      : quizAnswers[index] === question.answer.id), 0)
     quizScore.textContent = `${correctCount} / ${quizQuestions.length}`
     quizResultMessage.textContent = correctCount === quizQuestions.length
       ? '모두 맞혔어요! 정말 잘했어요.'
       : `${quizQuestions.length - correctCount}개를 다시 확인해 봐요.`
     const mistakes = quizQuestions.flatMap((question, index) => {
       const selectedId = quizAnswers[index]
-      if (selectedId === question.answer.id) return []
+      const isCorrect = mode === 'spell'
+        ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
+        : selectedId === question.answer.id
+      if (isCorrect) return []
       const selected = question.options.find((option) => option.id === selectedId)
-      const prompt = mode === 'ko' ? question.answer.word : question.answer.meaning
-      const expected = mode === 'ko' ? question.answer.meaning : question.answer.word
-      const selectedText = selected ? (mode === 'ko' ? selected.meaning : selected.word) : '선택 안 함'
+      const prompt = mode === 'ko' || mode === 'listen' ? question.answer.word : question.answer.meaning
+      const expected = mode === 'ko' || mode === 'listen' ? question.answer.meaning : question.answer.word
+      const selectedText = mode === 'spell' ? quizSpellResponses[index]?.join('') || '입력 안 함' : selected ? (mode === 'ko' || mode === 'listen' ? selected.meaning : selected.word) : '선택 안 함'
       return [{ index, prompt, expected, selectedText }]
     })
     if (mistakes.length === 0) {
@@ -547,10 +593,41 @@ function renderQuiz() {
 
   const question = quizQuestions[quizIndex]
   if (!question) return
-  quizCounter.textContent = `${String(quizIndex + 1).padStart(2, '0')} / 20`
-  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : '한글 뜻에 맞는 영어 단어를 고르세요.'
-  quizQuestionEl.textContent = mode === 'ko' ? question.answer.word : question.answer.meaning
+  const total = quizQuestions.length
+  quizCounter.textContent = `${String(quizIndex + 1).padStart(2, '0')} / ${total}`
+  quizTotal.textContent = `총 ${total}문제`
+  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : '뜻을 보고 가려진 철자를 채우세요.'
+  quizQuestionEl.textContent = mode === 'ko' ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
+  quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen')
   const selectedId = quizAnswers[quizIndex]
+  quizQuestionEl.parentElement?.querySelector('.listen-play')?.remove()
+  if (mode === 'listen') {
+    const playButton = document.createElement('button')
+    playButton.className = 'listen-play'; playButton.type = 'button'; playButton.textContent = '▶ 발음 다시 듣기'
+    playButton.addEventListener('click', () => speakQuizWord(question.answer))
+    quizQuestionEl.parentElement?.append(playButton)
+    if (listenAutoPlayedIndex !== quizIndex) {
+      listenAutoPlayedIndex = quizIndex
+      speakQuizWord(question.answer)
+    }
+  }
+  if (mode === 'spell') {
+    const spelling = document.createElement('div'); spelling.className = 'spelling-word'
+    const hiddenPositions = new Map((question.maskedIndices ?? []).map((position, hiddenIndex) => [position, hiddenIndex]))
+    ;[...question.answer.word].forEach((char, position) => {
+      const hiddenIndex = hiddenPositions.get(position)
+      if (hiddenIndex === undefined) { const visible = document.createElement('span'); visible.textContent = char; spelling.append(visible); return }
+      const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = quizSpellResponses[quizIndex]?.[hiddenIndex] ?? ''
+      input.addEventListener('input', () => { quizSpellResponses[quizIndex][hiddenIndex] = input.value.slice(-1); quizFeedback.textContent = '빈칸의 철자를 입력하세요.'; quizNextButton.disabled = quizSpellResponses[quizIndex].some((letter) => !letter) })
+      input.addEventListener('keydown', (event) => { if (event.key === 'Backspace' && !input.value) (spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex - 1])?.focus() })
+      spelling.append(input)
+    })
+    quizOptionsEl.replaceChildren(spelling)
+    quizFeedback.textContent = quizSpellResponses[quizIndex]?.some((letter) => !letter) ? '빈칸의 철자를 입력하세요.' : '모두 입력했어요. 답을 확인해 보세요.'
+    quizNextButton.disabled = quizSpellResponses[quizIndex]?.some((letter) => !letter) ?? true
+    quizNextButton.textContent = quizIndex === total - 1 ? '채점하기' : '다음 문제'
+    return
+  }
   quizOptionsEl.replaceChildren(...question.options.map((option, optionIndex) => {
     const button = document.createElement('button')
     button.className = `quiz-option${selectedId === option.id ? ' is-selected' : ''}`
@@ -559,7 +636,7 @@ function renderQuiz() {
     button.innerHTML = `<span class="quiz-option-number">${String.fromCharCode(65 + optionIndex)}</span>`
     const label = document.createElement('span')
     label.className = 'quiz-option-label'
-    label.textContent = mode === 'ko' ? option.meaning : option.word
+    label.textContent = mode === 'ko' || mode === 'listen' ? option.meaning : option.word
     button.append(label)
     button.addEventListener('click', () => {
       quizAnswers[quizIndex] = option.id
@@ -627,7 +704,7 @@ function render() {
     }
     return
   }
-  pageTitle.textContent = `카테고리 ${currentCategory}`
+  pageTitle.textContent = '오늘의 단어 학습'
   wordEl.textContent = current.word
   meaningEl.textContent = current.meaning
   backWordEl.textContent = current.word
@@ -639,7 +716,7 @@ function render() {
   flashcard.querySelector<HTMLElement>('.flashcard-back')!.setAttribute('aria-hidden', String(!revealed))
   hintEl.textContent = revealed ? '터치해서 단어만 보기' : '터치해서 뜻 보기'
   counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(studyDeck.length).padStart(2, '0')}`
-  categoryEl.textContent = `카테고리 ${current.category || currentCategory}${studyCard.review ? ' · 복습' : ''}`
+  categoryEl.textContent = `${selectedStudyDate.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}${studyCard.review ? ' · 복습' : ''}`
   const importance = current.importance
   const importanceLevel = importance === 1 ? 'a' : importance === 2 ? 'b' : importance === 3 ? 'c' : ''
   importanceBadge.textContent = importanceLevel ? `${importanceLevel.toUpperCase()} · ${importance === 1 ? '중요' : importance === 2 ? '보통' : '낮음'}` : ''
@@ -681,6 +758,7 @@ function markCurrent(mark: Mark) {
   const item = studyDeck[currentIndex]
   if (!item) return
   marks.set(item.word.id, { uid: item.word.id, mark, finalStudyDate: new Date().toISOString() })
+  updateCompletedDay(currentCategory ?? '')
   if (item.review) scheduledReviewIds.delete(item.word.id)
   saveMarks()
   try {
@@ -708,6 +786,8 @@ dadNote.addEventListener('click', (event) => {
 })
 startKoreanQuizButton.addEventListener('click', () => startQuiz('ko'))
 startEnglishQuizButton.addEventListener('click', () => startQuiz('en'))
+startListenQuizButton.addEventListener('click', () => startQuiz('listen'))
+startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => {
   chooserMode = 'all'; renderCalendar(); calendarPanel.hidden = false; categoryPicker.hidden = true
   quizLauncher.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
@@ -733,7 +813,9 @@ quizRetryButton.addEventListener('click', () => {
   if (quizMode) startQuiz(quizMode)
 })
 quizNextButton.addEventListener('click', () => {
-  if (quizAnswers[quizIndex] === null) return
+  if (quizMode === 'spell') {
+    if (quizSpellResponses[quizIndex]?.some((letter) => !letter)) return
+  } else if (quizAnswers[quizIndex] === null) return
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
   } else {
@@ -784,6 +866,17 @@ function speakWord(current: Word) {
   } catch {
     setSpeechFeedback('발음 재생을 시작하지 못했어요. Android의 음성 합성 엔진을 확인해 주세요.')
   }
+}
+function speakQuizWord(current: Word) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return
+  const speech = window.speechSynthesis
+  speech.cancel()
+  const utterance = new SpeechSynthesisUtterance(current.word)
+  const voice = speech.getVoices().find((item) => item.lang.toLowerCase().startsWith('en'))
+  utterance.lang = voice?.lang ?? 'en-US'
+  if (voice) utterance.voice = voice
+  utterance.rate = 0.88
+  speech.speak(utterance)
 }
 speakButton.addEventListener('click', () => {
   const current = studyDeck[currentIndex]?.word
