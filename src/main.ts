@@ -17,12 +17,14 @@ type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
 type QuizMode = 'ko' | 'en' | 'listen' | 'spell'
 type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[] }
+type QuizHistoryEntry = { id: string; mode: QuizMode; completedAt: string; score: number; total: number }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const WORD_CACHE_KEY = 'wordmaster.words.v1'
 const MARKS_KEY = 'wordmaster.learning-marks.v1'
 const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
 const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
+const QUIZ_HISTORY_KEY = 'wordmaster.quiz-history.v1'
 const MARK_LABELS: Record<Mark, string> = { hard: '어려움', good: '좋음', perfect: '완벽' }
 const REVIEW_DELAYS: Record<Mark, number> = {
   hard: 10 * 60 * 1000,
@@ -66,6 +68,21 @@ app.innerHTML = `
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
         <button class="home-tile tile-weak" id="tile-weak" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
       </div>
+      <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
+        <h2 id="dashboard-title">이번 주 학습 기록</h2>
+        <div class="dashboard-summary-grid">
+          <button id="learned-summary-toggle" class="dashboard-summary" type="button" aria-expanded="false" aria-controls="daily-history">
+            <span class="dashboard-summary-label">학습한 단어</span><strong id="learned-total">0 / 0</strong><small>눌러서 날짜별 기록 보기</small>
+          </button>
+          <button id="quiz-summary-toggle" class="dashboard-summary" type="button" aria-expanded="false" aria-controls="quiz-history">
+            <span class="dashboard-summary-label">최근 퀴즈</span><strong id="quiz-summary-value">아직 기록이 없어요</strong><small>눌러서 전체 기록 보기</small>
+          </button>
+        </div>
+        <div id="dashboard-recent-quizzes" class="dashboard-recent-quizzes" aria-label="최근 퀴즈 3회"></div>
+        <div id="weekly-chart" class="weekly-chart" aria-label="이번 주 월요일부터 토요일까지 하루별 학습 단어 수"></div>
+        <section id="daily-history" class="history-panel" hidden><h3>날짜별 학습 단어</h3><div id="daily-history-list" class="history-list"></div></section>
+        <section id="quiz-history" class="history-panel" hidden><h3>퀴즈 기록</h3><div id="recent-quiz-history" class="history-list"></div></section>
+      </section>
       <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-title">
         <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button><h2 id="calendar-title"></h2></div>
         <p class="calendar-caption">공부할 날짜를 선택하세요. 오늘은 분홍색, 학습을 마친 날은 파란색으로 표시돼요.</p>
@@ -94,7 +111,7 @@ app.innerHTML = `
         <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
         <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="page-title">단어를 하나씩 익혀봐요</h1>
-        <p class="subtitle">단어를 듣고, 뜻과 예문을 익혀봐요.</p>
+        <p class="subtitle">석현아, 오늘의 단어 학습 파이팅~~</p>
       </div>
       <div class="progress-row">
         <span id="counter" class="counter">불러오는 중</span>
@@ -159,7 +176,7 @@ app.innerHTML = `
         </div>
       </div>
     </section>
-    <footer class="footer"><span class="footer-icon">✦</span> 조금씩, 꾸준히 쌓아가는 나의 어휘</footer>
+    <footer class="footer"><span class="footer-icon">♡</span> 엄마 아빠는 석현이를 너무나도 사랑해 ♡</footer>
     <p id="status" class="sr-only" aria-live="polite"></p>
   </main>
 `
@@ -223,9 +240,24 @@ const quizNextButton = document.querySelector<HTMLButtonElement>('#quiz-next')!
 const quizScore = document.querySelector<HTMLParagraphElement>('#quiz-score')!
 const quizResultMessage = document.querySelector<HTMLParagraphElement>('#quiz-result-message')!
 const quizReview = document.querySelector<HTMLDivElement>('#quiz-review')!
+const learningDashboard = document.querySelector<HTMLElement>('#learning-dashboard')!
+const learnedTotal = document.querySelector<HTMLElement>('#learned-total')!
+const quizSummaryValue = document.querySelector<HTMLElement>('#quiz-summary-value')!
+const weeklyChart = document.querySelector<HTMLDivElement>('#weekly-chart')!
+const dailyHistory = document.querySelector<HTMLElement>('#daily-history')!
+const dailyHistoryList = document.querySelector<HTMLDivElement>('#daily-history-list')!
+const quizHistoryPanel = document.querySelector<HTMLElement>('#quiz-history')!
+const quizHistoryList = document.querySelector<HTMLDivElement>('#recent-quiz-history')!
+const dashboardRecentQuizzes = document.querySelector<HTMLDivElement>('#dashboard-recent-quizzes')!
+dashboardRecentQuizzes.setAttribute('role', 'button')
+dashboardRecentQuizzes.tabIndex = 0
+const learnedSummaryToggle = document.querySelector<HTMLButtonElement>('#learned-summary-toggle')!
+const quizSummaryToggle = document.querySelector<HTMLButtonElement>('#quiz-summary-toggle')!
 const flashcardShell = document.querySelector<HTMLDivElement>('#flashcard-shell')!
 const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
+const cardContent = document.querySelector<HTMLElement>('.card-content')!
+const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
 let categories: string[] = []
@@ -244,6 +276,7 @@ let quizAnswers: Array<number | null> = []
 let quizSpellResponses: string[][] = []
 let quizIndex = 0
 let quizComplete = false
+let quizResultRecorded = false
 let chooserMode: 'all' | 'review' | 'weak' = 'all'
 let selectedStudyDate = new Date()
 let listenAutoPlayedIndex = -1
@@ -261,12 +294,121 @@ function dailyStudyCount(): number {
   try { return Number(localStorage.getItem(`wordmaster.daily.${localDateKey()}`) ?? 0) || 0 } catch { return 0 }
 }
 
+function readDailyCounts(): Array<{ date: string; count: number }> {
+  const items: Array<{ date: string; count: number }> = []
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index)
+      if (!key?.startsWith('wordmaster.daily.')) continue
+      const count = Number(localStorage.getItem(key))
+      if (Number.isFinite(count) && count > 0) items.push({ date: key.slice('wordmaster.daily.'.length), count })
+    }
+  } catch { /* Show the records available in this browser session. */ }
+  return items.sort((a, b) => b.date.localeCompare(a.date))
+}
+
+function loadQuizHistory(): QuizHistoryEntry[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUIZ_HISTORY_KEY) ?? '[]')
+    return Array.isArray(saved) ? saved.filter((item): item is QuizHistoryEntry =>
+      item && ['ko', 'en', 'listen', 'spell'].includes(item.mode) && Number.isFinite(item.score) && Number.isFinite(item.total) && typeof item.completedAt === 'string'
+    ) : []
+  } catch { return [] }
+}
+
+function quizModeLabel(mode: QuizMode): string {
+  return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', spell: '철자 완성' })[mode]
+}
+
+function historyDateLabel(dateKey: string): string {
+  const date = new Date(`${dateKey}T12:00:00`)
+  return date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
+}
+
+function makeQuizHistoryRow(entry: QuizHistoryEntry): HTMLElement {
+  const row = document.createElement('div')
+  row.className = 'quiz-history-row'
+  const name = document.createElement('strong')
+  name.textContent = quizModeLabel(entry.mode)
+  const date = document.createElement('span')
+  date.textContent = new Date(entry.completedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const score = document.createElement('b')
+  score.textContent = `${entry.score} / ${entry.total}점`
+  row.append(name, date, score)
+  return row
+}
+
+function renderDashboard() {
+  learnedTotal.textContent = `${marks.size} / ${words.length}`
+  const history = loadQuizHistory()
+  const recent = history.slice(0, 3)
+  quizSummaryValue.textContent = recent[0] ? `${quizModeLabel(recent[0].mode)} · ${recent[0].score}/${recent[0].total}점` : '아직 기록이 없어요'
+  dashboardRecentQuizzes.replaceChildren(...(recent.length ? recent.map(makeQuizHistoryRow) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 푼 퀴즈가 없어요.' })]))
+  quizHistoryList.replaceChildren(...(history.length ? history.map(makeQuizHistoryRow) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 푼 퀴즈가 없어요.' })]))
+
+  const daily = readDailyCounts()
+  dailyHistoryList.replaceChildren(...(daily.length ? daily.map(({ date, count }) => {
+    const row = document.createElement('div'); row.className = 'daily-history-row'
+    const dateLabel = document.createElement('span'); dateLabel.textContent = historyDateLabel(date)
+    const countLabel = document.createElement('strong'); countLabel.textContent = `${count}개`
+    row.append(dateLabel, countLabel); return row
+  }) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 학습 기록이 없어요.' })]))
+
+  const today = new Date()
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  const countsByDate = new Map(daily.map((item) => [item.date, item.count]))
+  const days = ['월', '화', '수', '목', '금', '토']
+  const weekItems = days.map((day, index) => {
+    const date = new Date(monday); date.setDate(monday.getDate() + index)
+    const key = localDateKey(date)
+    return { day, date, key, count: countsByDate.get(key) ?? 0 }
+  })
+  const maxCount = Math.max(1, ...weekItems.map((item) => item.count))
+  weeklyChart.replaceChildren(...weekItems.map((item) => {
+    const column = document.createElement('div'); column.className = 'week-column'
+    const count = document.createElement('span'); count.className = 'week-count'; count.textContent = String(item.count)
+    const track = document.createElement('div'); track.className = 'week-bar-track'
+    const bar = document.createElement('span'); bar.className = 'week-bar'; bar.style.height = `${item.count ? Math.max(8, item.count / maxCount * 100) : 3}%`; track.append(bar)
+    const label = document.createElement('span'); label.className = 'week-label'; label.textContent = item.day
+    const date = document.createElement('small'); date.textContent = String(item.date.getDate())
+    column.setAttribute('aria-label', `${item.date.toLocaleDateString('ko-KR')}: ${item.count}개 학습`)
+    column.append(count, track, label, date); return column
+  }))
+}
+
+function recordQuizResult(mode: QuizMode, score: number, total: number) {
+  const history = loadQuizHistory()
+  history.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, mode, completedAt: new Date().toISOString(), score, total })
+  try { localStorage.setItem(QUIZ_HISTORY_KEY, JSON.stringify(history)) } catch { /* Keep the completed score visible in this session. */ }
+}
+
 function renderDailyGoal() {
   const count = Math.min(20, dailyStudyCount())
   goalCount.textContent = `${count} / 20개`
   goalFill.style.width = `${count * 5}%`
   goalTrack.setAttribute('aria-valuenow', String(count))
   goalCaption.textContent = count >= 20 ? '오늘의 학습 목표를 달성했어요! 멋져요.' : `오늘 ${20 - count}개를 더 학습하면 목표를 달성해요.`
+}
+
+function fitWordToCard() {
+  if (!wordEl.textContent) return
+  wordEl.style.fontSize = ''
+  const style = getComputedStyle(wordEl)
+  const baseSize = Number.parseFloat(style.fontSize) || 96
+  const maxWidth = Math.max(80, cardContent.clientWidth - 8)
+  const context = wordMeasureCanvas.getContext('2d')
+  if (!context) return
+  context.font = `${style.fontWeight} ${baseSize}px ${style.fontFamily}`
+  const measured = context.measureText(wordEl.textContent).width
+  if (measured <= maxWidth) return
+  let fittedSize = baseSize * maxWidth / measured * 0.94
+  while (fittedSize > 12) {
+    context.font = `${style.fontWeight} ${fittedSize}px ${style.fontFamily}`
+    if (context.measureText(wordEl.textContent).width <= maxWidth) break
+    fittedSize *= 0.94
+  }
+  wordEl.style.fontSize = `${Math.max(12, fittedSize)}px`
 }
 
 function sectionForDate(date: Date): string {
@@ -312,8 +454,9 @@ function renderCalendar() {
     const isComplete = completedDays().has(dateKey)
     const button = document.createElement('button')
     button.type = 'button'; button.className = `calendar-day${isComplete ? ' is-complete' : ''}${isToday ? ' is-today' : ''}`
+    button.classList.add(date.getDay() === 0 ? 'is-sunday' : date.getDay() === 6 ? 'is-saturday' : 'weekday')
     button.setAttribute('aria-label', `${now.getMonth() + 1}월 ${day}일${isToday ? ', 오늘' : ''}${isComplete ? ', 학습 완료' : ''}`)
-    button.innerHTML = `<span class="calendar-date">${day}일</span>${isComplete ? '<span class="calendar-check" aria-hidden="true">✓</span>' : ''}`
+    button.innerHTML = `<span class="calendar-date">${day}</span>${isComplete ? '<span class="calendar-check" aria-hidden="true">✓</span>' : ''}`
     button.addEventListener('click', () => startCategory(section, date))
     cells.push(button)
   }
@@ -539,6 +682,7 @@ function startQuiz(mode: QuizMode) {
   quizSpellResponses = quizQuestions.map((question) => (question.maskedIndices ?? []).map(() => ''))
   quizIndex = 0
   quizComplete = false
+  quizResultRecorded = false
   categoryView.hidden = true
   studyView.hidden = true
   quizView.hidden = false
@@ -557,6 +701,11 @@ function renderQuiz() {
       ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
       : quizAnswers[index] === question.answer.id), 0)
     quizScore.textContent = `${correctCount} / ${quizQuestions.length}`
+    if (!quizResultRecorded) {
+      recordQuizResult(mode, correctCount, quizQuestions.length)
+      quizResultRecorded = true
+      renderDashboard()
+    }
     quizResultMessage.textContent = correctCount === quizQuestions.length
       ? '모두 맞혔어요! 정말 잘했어요.'
       : `${quizQuestions.length - correctCount}개를 다시 확인해 봐요.`
@@ -681,8 +830,10 @@ function returnToMenu() {
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = false
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = false
   document.querySelector<HTMLElement>('.category-intro')!.hidden = false
+  learningDashboard.hidden = false
   chooserMode = 'all'
   renderDailyGoal()
+  renderDashboard()
   renderCategories()
 }
 
@@ -727,6 +878,7 @@ function render() {
   }
   pageTitle.textContent = '오늘의 단어 학습'
   wordEl.textContent = current.word
+  fitWordToCard()
   meaningEl.textContent = current.meaning
   backWordEl.textContent = current.word
   meaningEl.hidden = !revealed
@@ -827,6 +979,7 @@ function markCurrent(mark: Mark) {
     const key = `wordmaster.daily.${localDateKey()}`
     localStorage.setItem(key, String(dailyStudyCount() + 1))
     renderDailyGoal()
+    renderDashboard()
   } catch { /* Progress remains available for the current session. */ }
   setSpeechFeedback(`${MARK_LABELS[mark]}로 학습 기록을 저장했습니다.`)
   moveTo(currentIndex + 1)
@@ -852,10 +1005,11 @@ startListenQuizButton.addEventListener('click', () => startQuiz('listen'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => {
   chooserMode = 'all'; renderCalendar(); calendarPanel.hidden = false; categoryPicker.hidden = true
-  quizLauncher.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+  quizLauncher.hidden = true; learningDashboard.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
 })
 document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click', () => {
   quizLauncher.hidden = false; categoryPicker.hidden = true; calendarPanel.hidden = true
+  learningDashboard.hidden = true
   menuSubview.hidden = false
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
 })
@@ -867,8 +1021,22 @@ function showCategoryPicker(mode: 'review' | 'weak', title: string) {
   chooserMode = mode; pickerTitle.textContent = title; renderCategories()
   calendarPanel.hidden = true; categoryPicker.hidden = false; quizLauncher.hidden = true
   menuSubview.hidden = false
+  learningDashboard.hidden = true
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
 }
+learnedSummaryToggle.addEventListener('click', () => {
+  dailyHistory.hidden = !dailyHistory.hidden
+  learnedSummaryToggle.setAttribute('aria-expanded', String(!dailyHistory.hidden))
+})
+function toggleQuizHistory() {
+  quizHistoryPanel.hidden = !quizHistoryPanel.hidden
+  quizSummaryToggle.setAttribute('aria-expanded', String(!quizHistoryPanel.hidden))
+}
+quizSummaryToggle.addEventListener('click', toggleQuizHistory)
+dashboardRecentQuizzes.addEventListener('click', toggleQuizHistory)
+dashboardRecentQuizzes.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleQuizHistory() }
+})
 quizHomeButton.addEventListener('click', returnToMenu)
 quizResultHomeButton.addEventListener('click', returnToMenu)
 quizRetryButton.addEventListener('click', () => {
@@ -990,6 +1158,7 @@ speakButton.addEventListener('click', () => {
   if (current) speakWord(current)
 })
 async function initialize() {
+  window.addEventListener('resize', fitWordToCard)
   let cachedWords: Word[] = []
   let cachedVersion = 'cached'
   try {
@@ -1040,6 +1209,7 @@ async function initialize() {
   const splash = document.querySelector<HTMLElement>('#opening')
   if (splash) window.setTimeout(() => splash.classList.add('opening-done'), 1300)
   renderDailyGoal()
+  renderDashboard()
   render()
 }
 
