@@ -1,5 +1,5 @@
 import './style.css'
-import { StoryGenerationService, storyApiConfigured } from './stories/story-generation-service'
+import { generateLocalStory } from './stories/story-generation-service'
 import type { StoryDifficulty, StoryGenerationRequest, StoryGenre, StoryLength, StoryWordInput, StoryUsedWord } from './stories/story-generation-service'
 import { loadStories, persistStories, toStoredStory } from './stories/story-storage'
 import type { StoredStory } from './stories/story-storage'
@@ -102,7 +102,7 @@ app.innerHTML = `
         <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘 공부할 날짜 확인</small></button>
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small>스마트 복습 또는 취약 단어</small></button>
-        <button class="home-tile tile-story" id="tile-story" type="button"><span class="tile-icon">✧</span><span class="tile-title">AI 이야기</span><small>선택한 단어로 이야기를 만들어요</small></button>
+        <button class="home-tile tile-story" id="tile-story" type="button"><span class="tile-icon">✧</span><span class="tile-title">그냥 마법 이야기 만들기</span><small>단어 예문으로 오프라인 이야기 만들기</small></button>
       </div>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
@@ -148,15 +148,15 @@ app.innerHTML = `
       </div>
     </section>
     <section id="story-view" class="story-view" aria-labelledby="story-page-title" hidden>
-      <div class="story-page-heading"><button id="story-home" class="back-button" type="button">← 메인 메뉴</button><h1 id="story-page-title">AI 이야기</h1></div>
-      <nav id="story-tabs" class="story-tabs" aria-label="AI 이야기 메뉴">
+      <div class="story-page-heading"><button id="story-home" class="back-button" type="button">← 메인 메뉴</button><h1 id="story-page-title">그냥 마법 이야기 만들기</h1></div>
+      <nav id="story-tabs" class="story-tabs" aria-label="마법 이야기 메뉴">
         <button id="story-tab-create" class="story-tab is-active" type="button" aria-selected="true">이야기 만들기</button>
         <button id="story-tab-list" class="story-tab" type="button" aria-selected="false">내 이야기 목록</button>
       </nav>
-      <p id="story-provider-status" class="story-provider-status"></p>
+      <p id="story-provider-status" class="story-provider-status">인터넷이나 생성형 AI 없이 동작해요. 단어장 예문과 이야기 템플릿을 조합해 이야기를 만듭니다.</p>
       <section id="story-create-panel" class="story-panel" aria-labelledby="story-create-title">
         <h2 id="story-create-title">이야기 만들기</h2>
-        <p class="story-help">단어를 3~15개 골라 주세요. 5~10개를 선택하면 이야기에 자연스럽게 담기 좋아요.</p>
+        <p class="story-help">단어를 3개 이상 골라 주세요. 5~10개를 권장하며 최대 15개까지 선택할 수 있어요. 이 기능은 단어장 예문과 로컬 템플릿을 조합하며 생성형 AI를 사용하지 않습니다.</p>
         <div class="story-word-picker">
           <div class="story-word-browser">
             <div class="story-filter-row">
@@ -444,11 +444,9 @@ let savedStories = loadStories()
 let selectedStoryWordIds = new Set<number>()
 let storyWordLimit = 80
 let storyGenerating = false
-let storyAbortController: AbortController | null = null
 let currentStory: StoredStory | null = null
 let currentStoryReturn: 'create' | 'list' = 'create'
 let currentDetailWord: Word | null = null
-const storyGenerationService = new StoryGenerationService()
 let categories: string[] = []
 let wordsByCategory = new Map<string, Word[]>()
 let dataVersion = ''
@@ -605,10 +603,8 @@ const storyGenreLabels: Record<StoryGenre, string> = { fantasy: '판타지', adv
 const storyDifficultyLabels: Record<StoryDifficulty, string> = { easy: '쉬움', normal: '보통', hard: '어려움' }
 const storyLengthLabels: Record<StoryLength, string> = { short: '짧게', normal: '보통', long: '길게' }
 
-function setStoryProviderNotice() {
-  storyProviderStatus.textContent = storyApiConfigured
-    ? 'AI 생성 서버 주소가 설정되어 있어요. 비밀 키는 서버에서 관리해야 합니다.'
-    : '현재 앱에는 안전한 AI 생성 서버가 연결되어 있지 않습니다. 서버 연결 전까지 실제 이야기는 생성되지 않아요.'
+function setStoryModeNotice() {
+  storyProviderStatus.textContent = '오프라인 템플릿 생성 · 인터넷이나 생성형 AI 없이, 단어장 예문과 장르별 이야기 틀을 조합합니다.'
 }
 
 function populateStoryCategories() {
@@ -678,7 +674,7 @@ function showStoryTab(tab: 'create' | 'list') {
   storyTabList.classList.toggle('is-active', tab === 'list')
   storyTabCreate.setAttribute('aria-selected', String(tab === 'create'))
   storyTabList.setAttribute('aria-selected', String(tab === 'list'))
-  if (tab === 'create') { setStoryProviderNotice(); renderStoryWordList() }
+  if (tab === 'create') { setStoryModeNotice(); renderStoryWordList() }
   else renderStoryList()
 }
 
@@ -700,7 +696,12 @@ function storyRequestFromForm(): StoryGenerationRequest {
   const selected = [...selectedStoryWordIds].map((id) => wordsById.get(id)).filter((word): word is Word => Boolean(word))
   if (selected.length < 3) throw new Error('이야기를 만들려면 단어를 최소 3개 선택해 주세요.')
   if (selected.length > 15) throw new Error('단어는 최대 15개까지 선택할 수 있어요.')
-  const storyWords: StoryWordInput[] = selected.map((word) => ({ wordId: word.id, word: word.word, ...(word.meaning.trim() ? { meaning: word.meaning } : {}) }))
+  const storyWords: StoryWordInput[] = selected.map((word) => ({
+    wordId: word.id,
+    word: word.word,
+    ...(word.meaning.trim() ? { meaning: word.meaning } : {}),
+    ...(word.examples?.length ? { examples: word.examples } : {}),
+  }))
   return {
     words: storyWords,
     language: storyLanguage.value,
@@ -723,11 +724,12 @@ async function generateStory() {
   storyRetryButton.hidden = true
   storyGenerationStatus.className = 'story-generation-status is-loading'
   storyGenerationStatus.textContent = '이야기를 만들고 있어요…'
-  storyAbortController = new AbortController()
   try {
-    const generated = await storyGenerationService.generate(request, storyAbortController.signal)
+    // Yield once so the loading message is painted before local template composition.
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
+    const generated = generateLocalStory(request)
     storyGenerationStatus.className = 'story-generation-status'
-    storyGenerationStatus.textContent = '이야기를 완성했어요. 저장하거나 다시 만들 수 있습니다.'
+    storyGenerationStatus.textContent = '로컬 템플릿 이야기예요. 저장하거나 다른 이야기로 다시 만들 수 있습니다.'
     storyRetryButton.hidden = true
     currentStory = toStoredStory(generated, {
       genre: request.genre, difficulty: request.difficulty, length: request.length, language: request.language,
@@ -736,13 +738,11 @@ async function generateStory() {
     currentStoryReturn = 'create'
     openStoryReader(currentStory, 'create')
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return
     storyGenerationStatus.className = 'story-generation-status is-error'
-    storyGenerationStatus.textContent = error instanceof Error ? error.message : '이야기를 생성하지 못했어요. 다시 시도해 주세요.'
+    storyGenerationStatus.textContent = error instanceof Error ? error.message : '이야기를 만들지 못했어요. 다시 시도해 주세요.'
     storyRetryButton.hidden = false
   } finally {
     storyGenerating = false
-    storyAbortController = null
     renderSelectedStoryWords()
   }
 }
@@ -877,8 +877,6 @@ function regenerateCurrentStory() {
 }
 
 function showSettings() {
-  storyAbortController?.abort()
-  storyAbortController = null
   storyView.hidden = true
   categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = false
@@ -1597,8 +1595,6 @@ function startSpeechAttempt(questionIndex: number) {
 function returnToMenu() {
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
-  storyAbortController?.abort()
-  storyAbortController = null
   storyView.hidden = true
   reviewSubtiles.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = true
@@ -2005,7 +2001,7 @@ async function initialize() {
   categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
   wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
   populateStoryCategories()
-  setStoryProviderNotice()
+  setStoryModeNotice()
   // Always start at the category chooser; a selected category is a temporary study view.
   currentCategory = null
   currentIndex = 0
