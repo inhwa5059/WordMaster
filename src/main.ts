@@ -59,8 +59,8 @@ app.innerHTML = `
     <dialog id="level-dialog" class="level-dialog" aria-labelledby="level-dialog-title">
       <button id="level-dialog-close" class="dialog-close" type="button" aria-label="닫기">×</button>
       <img id="level-dialog-dino" class="level-dialog-dino" src="${BASE_DINO_IMAGE}" alt="레벨에 따라 성장하는 공룡" />
-      <p class="eyebrow">MY ADVENTURE</p>
-      <h2 id="level-dialog-title">Level 1 · 초보</h2>
+      <p class="eyebrow">나의 모험</p>
+      <h2 id="level-dialog-title">레벨 1 · 초보</h2>
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
@@ -69,13 +69,11 @@ app.innerHTML = `
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
       <img class="dialog-mascot" src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="" />
-      <p class="eyebrow">A NOTE FROM DAD</p>
       <h2 id="dad-note-title">사랑하는 석현이에게</h2>
       <p class="dad-note-message">사랑하는 석현이에게, 석현이만을 위해 아빠가 영어 단어장 앱을 만들었어. 언제나 싫은 소리 안하고 묵묵히 열심히 공부하는 석현이가 너무 자랑스러워. 앞으로도 파이팅 하자! 사랑하는 아빠가 2026년 11월 30일</p>
     </dialog>
     <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
       <div class="category-intro">
-        <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="category-page-title">오늘도 한 걸음씩!</h1>
         <p class="subtitle">매일 단어 20개를 익혀 보아요.</p>
       </div>
@@ -130,7 +128,6 @@ app.innerHTML = `
       </div>
     </section>
     <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
-      <p class="eyebrow">PREFERENCES</p>
       <h1 id="settings-title">설정</h1>
       <section class="settings-group" aria-labelledby="study-settings-title"><h2 id="study-settings-title">단어 학습</h2>
         <label class="setting-row"><span><strong>단어 자동 재생</strong><small>학습을 시작하거나 다음 단어로 넘어갈 때 발음을 재생해요.</small></span><input id="setting-auto-play" type="checkbox" role="switch"></label>
@@ -153,7 +150,6 @@ app.innerHTML = `
     <section id="study" class="study" aria-labelledby="page-title" hidden>
       <div class="intro">
         <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
-        <p class="eyebrow">SEOKHYUN'S VOCABULARY</p>
         <h1 id="page-title">단어를 하나씩 익혀봐요</h1>
         <p class="subtitle">석현아, 오늘의 단어 학습 파이팅~~</p>
       </div>
@@ -176,7 +172,7 @@ app.innerHTML = `
           </span>
         </button>
         <section id="examples-panel" class="examples-panel" aria-label="단어 예시" hidden>
-          <div class="examples-heading"><span>EXAMPLES</span><span id="examples-count"></span></div>
+          <div class="examples-heading"><span>예문</span><span id="examples-count"></span></div>
           <ol id="examples-list" class="examples-list"></ol>
         </section>
       </div>
@@ -209,10 +205,10 @@ app.innerHTML = `
         <button id="quiz-next" class="quiz-next" type="button" disabled>다음 문제</button>
       </div>
       <div id="quiz-result" class="quiz-result" hidden>
-        <p class="eyebrow">QUIZ RESULT</p>
         <h1>퀴즈 결과</h1>
         <p id="quiz-score" class="quiz-score"></p>
         <p id="quiz-result-message" class="quiz-result-message"></p>
+        <p id="quiz-xp-result" class="quiz-xp-result" aria-live="polite"></p>
         <div id="quiz-review" class="quiz-review"></div>
         <div class="quiz-result-actions">
           <button id="quiz-retry" class="quiz-next" type="button">같은 유형 다시 풀기</button>
@@ -299,6 +295,7 @@ const quizFeedback = document.querySelector<HTMLParagraphElement>('#quiz-feedbac
 const quizNextButton = document.querySelector<HTMLButtonElement>('#quiz-next')!
 const quizScore = document.querySelector<HTMLParagraphElement>('#quiz-score')!
 const quizResultMessage = document.querySelector<HTMLParagraphElement>('#quiz-result-message')!
+const quizXpResult = document.querySelector<HTMLParagraphElement>('#quiz-xp-result')!
 const quizReview = document.querySelector<HTMLDivElement>('#quiz-review')!
 const learningDashboard = document.querySelector<HTMLElement>('#learning-dashboard')!
 const learnedTotal = document.querySelector<HTMLElement>('#learned-total')!
@@ -337,6 +334,7 @@ let quizSpellResponses: string[][] = []
 let quizIndex = 0
 let quizComplete = false
 let quizResultRecorded = false
+let quizXpAwarded = false
 let chooserMode: 'all' | 'review' | 'weak' = 'all'
 let selectedStudyDate = new Date()
 let listenAutoPlayedIndex = -1
@@ -408,7 +406,7 @@ function renderGameProfile() {
   levelTriggerTitle.textContent = `Lv. ${level} ${title}`
   levelTriggerXp.textContent = `${progressXp} / ${nextLevelXp} XP`
   levelTriggerFill.style.width = `${Math.min(100, progressXp / nextLevelXp * 100)}%`
-  levelDialogTitle.textContent = `Level ${level} · ${title}`
+  levelDialogTitle.textContent = `레벨 ${level} · ${title}`
   levelDialogTotal.textContent = `누적 경험치 ${gameState.totalXp} XP`
   levelDialogFill.style.width = `${Math.min(100, progressXp / nextLevelXp * 100)}%`
   levelDialogProgress.textContent = `다음 레벨까지 ${nextLevelXp - progressXp} XP (${progressXp} / ${nextLevelXp})`
@@ -418,10 +416,12 @@ function renderGameProfile() {
   levelDialogDino.src = image; levelDialogDino.onerror = () => { levelDialogDino.src = BASE_DINO_IMAGE }
 }
 
-function awardXp(amount: number) {
+function awardXp(amount: number): number {
+  const previousXp = gameState.totalXp
   gameState.totalXp = Math.max(0, gameState.totalXp + amount)
   saveGameState()
   renderGameProfile()
+  return gameState.totalXp - previousXp
 }
 
 function claimDailyMission(mission: 'attendanceDays' | 'wordMissionDays' | 'quizMissionDays', xp: number) {
@@ -450,21 +450,6 @@ function renderMissions() {
     row.append(icon, title, reward)
     return row
   }))
-}
-
-function commitQuizAnswer() {
-  const mode = quizMode
-  const question = quizQuestions[quizIndex]
-  if (!mode || !question) return
-  const correct = mode === 'spell'
-    ? quizSpellResponses[quizIndex]?.join('').toLowerCase() === question.maskedIndices?.map((index) => question.answer.word[index]).join('').toLowerCase()
-    : quizAnswers[quizIndex] === question.answer.id
-  const earned = correct ? (mode === 'spell' ? 3 : 1) : -1
-  awardXp(earned)
-  const today = localDateKey()
-  gameState.quizAnswersByDay[today] = (gameState.quizAnswersByDay[today] ?? 0) + 1
-  saveGameState()
-  if (gameState.quizAnswersByDay[today] >= 20) claimDailyMission('quizMissionDays', 20)
 }
 
 function renderSettings() {
@@ -940,6 +925,8 @@ function startQuiz(mode: QuizMode) {
   quizIndex = 0
   quizComplete = false
   quizResultRecorded = false
+  quizXpAwarded = false
+  quizXpResult.textContent = ''
   categoryView.hidden = true
   studyView.hidden = true
   quizView.hidden = false
@@ -958,6 +945,21 @@ function renderQuiz() {
       ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
       : quizAnswers[index] === question.answer.id), 0)
     quizScore.textContent = `${correctCount} / ${quizQuestions.length}`
+    if (!quizXpAwarded) {
+      const earnedXp = quizQuestions.reduce((total, question, index) => {
+        const correct = mode === 'spell'
+          ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
+          : quizAnswers[index] === question.answer.id
+        return total + (correct ? (mode === 'spell' ? 3 : 1) : -1)
+      }, 0)
+      const appliedXp = awardXp(earnedXp)
+      quizXpResult.textContent = `이번 퀴즈 경험치: ${appliedXp > 0 ? '+' : ''}${appliedXp} XP`
+      quizXpAwarded = true
+      const today = localDateKey()
+      gameState.quizAnswersByDay[today] = (gameState.quizAnswersByDay[today] ?? 0) + quizQuestions.length
+      saveGameState()
+      if (gameState.quizAnswersByDay[today] >= 20) claimDailyMission('quizMissionDays', 20)
+    }
     if (!quizResultRecorded) {
       recordQuizResult(mode, correctCount, quizQuestions.length)
       quizResultRecorded = true
@@ -1308,7 +1310,6 @@ quizNextButton.addEventListener('click', () => {
   if (quizMode === 'spell') {
     if (quizSpellResponses[quizIndex]?.some((letter) => !letter)) return
   } else if (quizAnswers[quizIndex] === null) return
-  commitQuizAnswer()
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
   } else {
