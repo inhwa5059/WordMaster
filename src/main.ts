@@ -15,7 +15,7 @@ type CachedWords = { version?: string; words: Word[] }
 type Mark = 'hard' | 'good' | 'perfect'
 type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
-type QuizMode = 'ko' | 'en' | 'listen' | 'spell'
+type QuizMode = 'ko' | 'en' | 'listen' | 'speak' | 'spell'
 type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[] }
 type QuizHistoryEntry = { id: string; mode: QuizMode; completedAt: string; score: number; total: number }
 type GameState = { totalXp: number; attendanceDays: string[]; wordMissionDays: string[]; quizMissionDays: string[]; quizAnswersByDay: Record<string, number> }
@@ -31,7 +31,15 @@ const GAME_STATE_KEY = 'wordmaster.game-state.v1'
 const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
 const DINO_STAGE_IMAGES = { novice: `${import.meta.env.BASE_URL}img/level-novice.png`, apprentice: `${import.meta.env.BASE_URL}img/level-apprentice.png`, skilled: `${import.meta.env.BASE_URL}img/level-skilled.png`, master: `${import.meta.env.BASE_URL}img/level-master.png` }
 type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; quizCounts: Record<QuizMode, number> }
-const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, quizCounts: { ko: 20, en: 20, listen: 10, spell: 10 } }
+const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10 } }
+type SpeechRecognitionLike = {
+  lang: string; interimResults: boolean; maxAlternatives: number
+  start(): void; abort(): void
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: ((event: { error: string }) => void) | null
+  onend: (() => void) | null
+}
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike
 const MARK_LABELS: Record<Mark, string> = { hard: '어려움', good: '좋음', perfect: '완벽' }
 const REVIEW_DELAYS: Record<Mark, number> = {
   hard: 10 * 60 * 1000,
@@ -123,6 +131,7 @@ app.innerHTML = `
           <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 뜻 고르기</button>
           <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 고르기</button>
           <button id="start-listen-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">♫</span> 듣기 퀴즈 <small>10문제</small></button>
+          <button id="start-speak-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">🎙</span> 말하기 퀴즈 <small>10문제</small></button>
           <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">⌨</span> 철자 완성 <small>10문제</small></button>
         </div>
       </div>
@@ -137,6 +146,7 @@ app.innerHTML = `
         <label class="setting-row"><span><strong>뜻 고르기</strong></span><select data-quiz-count="ko" aria-label="뜻 고르기 문제 수"></select></label>
         <label class="setting-row"><span><strong>단어 고르기</strong></span><select data-quiz-count="en" aria-label="단어 고르기 문제 수"></select></label>
         <label class="setting-row"><span><strong>듣기 퀴즈</strong></span><select data-quiz-count="listen" aria-label="듣기 퀴즈 문제 수"></select></label>
+        <label class="setting-row"><span><strong>말하기 퀴즈</strong></span><select data-quiz-count="speak" aria-label="말하기 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>철자 완성</strong></span><select data-quiz-count="spell" aria-label="철자 완성 문제 수"></select></label>
       </section>
       <section class="settings-group reset-group" aria-labelledby="reset-settings-title"><h2 id="reset-settings-title">학습 데이터 초기화</h2>
@@ -279,6 +289,7 @@ const quizView = document.querySelector<HTMLElement>('#quiz-view')!
 const startKoreanQuizButton = document.querySelector<HTMLButtonElement>('#start-korean-quiz')!
 const startEnglishQuizButton = document.querySelector<HTMLButtonElement>('#start-english-quiz')!
 const startListenQuizButton = document.querySelector<HTMLButtonElement>('#start-listen-quiz')!
+const startSpeakQuizButton = document.querySelector<HTMLButtonElement>('#start-speak-quiz')!
 const startSpellQuizButton = document.querySelector<HTMLButtonElement>('#start-spell-quiz')!
 const quizHomeButton = document.querySelector<HTMLButtonElement>('#quiz-home')!
 const quizResultHomeButton = document.querySelector<HTMLButtonElement>('#quiz-result-home')!
@@ -331,6 +342,10 @@ let quizMode: QuizMode | null = null
 let quizQuestions: QuizQuestion[] = []
 let quizAnswers: Array<number | null> = []
 let quizSpellResponses: string[][] = []
+let quizSpeechAttempts: number[] = []
+let quizSpeechRecognitions: string[] = []
+let quizSpeechMessages: string[] = []
+let activeSpeechRecognition: SpeechRecognitionLike | null = null
 let quizIndex = 0
 let quizComplete = false
 let quizResultRecorded = false
@@ -348,7 +363,7 @@ function loadSettings(): AppSettings {
     return {
       autoPlayWord: typeof saved.autoPlayWord === 'boolean' ? saved.autoPlayWord : DEFAULT_SETTINGS.autoPlayWord,
       autoShowExamples: typeof saved.autoShowExamples === 'boolean' ? saved.autoShowExamples : DEFAULT_SETTINGS.autoShowExamples,
-      quizCounts: Object.fromEntries((['ko', 'en', 'listen', 'spell'] as QuizMode[]).map((mode) => {
+      quizCounts: Object.fromEntries((['ko', 'en', 'listen', 'speak', 'spell'] as QuizMode[]).map((mode) => {
         const value = saved.quizCounts?.[mode]
         return [mode, Number.isInteger(value) && value! >= 5 && value! <= 30 ? value : DEFAULT_SETTINGS.quizCounts[mode]]
       })) as Record<QuizMode, number>,
@@ -540,19 +555,19 @@ function loadQuizHistory(): QuizHistoryEntry[] {
   try {
     const saved = JSON.parse(localStorage.getItem(QUIZ_HISTORY_KEY) ?? '[]')
     return Array.isArray(saved) ? saved.filter((item): item is QuizHistoryEntry =>
-      item && ['ko', 'en', 'listen', 'spell'].includes(item.mode) && Number.isFinite(item.score) && Number.isFinite(item.total) && typeof item.completedAt === 'string'
+      item && ['ko', 'en', 'listen', 'speak', 'spell'].includes(item.mode) && Number.isFinite(item.score) && Number.isFinite(item.total) && typeof item.completedAt === 'string'
     ) : []
   } catch { return [] }
 }
 
 function quizModeLabel(mode: QuizMode): string {
-  return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', spell: '철자 완성' })[mode]
+  return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성' })[mode]
 }
 
 function updateQuizLaunchLabels() {
-  const modes: QuizMode[] = ['ko', 'en', 'listen', 'spell']
+  const modes: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell']
   modes.forEach((mode, index) => {
-    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpellQuizButton][index]
+    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpeakQuizButton, startSpellQuizButton][index]
     let small = button.querySelector('small')
     if (!small) { small = document.createElement('small'); button.append(small) }
     small.textContent = `${settings.quizCounts[mode]}문제`
@@ -913,6 +928,8 @@ function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
 }
 
 function startQuiz(mode: QuizMode) {
+  activeSpeechRecognition?.abort()
+  activeSpeechRecognition = null
   const questionCount = settings.quizCounts[mode]
   if (words.length < questionCount) {
     statusEl.textContent = `퀴즈를 만들 단어가 ${questionCount}개보다 적습니다.`
@@ -922,6 +939,9 @@ function startQuiz(mode: QuizMode) {
   quizQuestions = makeQuizQuestions(mode)
   quizAnswers = Array(quizQuestions.length).fill(null)
   quizSpellResponses = quizQuestions.map((question) => (question.maskedIndices ?? []).map(() => ''))
+  quizSpeechAttempts = quizQuestions.map(() => 0)
+  quizSpeechRecognitions = quizQuestions.map(() => '')
+  quizSpeechMessages = quizQuestions.map(() => '')
   quizIndex = 0
   quizComplete = false
   quizResultRecorded = false
@@ -938,7 +958,7 @@ function renderQuiz() {
   if (!mode) return
   quizPlay.hidden = quizComplete
   quizResult.hidden = !quizComplete
-  quizTitle.textContent = ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', spell: '철자 완성' })[mode]
+  quizTitle.textContent = ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성' })[mode]
 
   if (quizComplete) {
     const correctCount = quizQuestions.reduce((count, question, index) => count + Number(mode === 'spell'
@@ -975,11 +995,11 @@ function renderQuiz() {
         : selectedId === question.answer.id
       if (isCorrect) return []
       const selected = question.options.find((option) => option.id === selectedId)
-      const prompt = mode === 'ko' || mode === 'listen' ? question.answer.word : question.answer.meaning
+      const prompt = mode === 'ko' || mode === 'listen' || mode === 'speak' ? question.answer.word : question.answer.meaning
       const expected = mode === 'ko' || mode === 'listen' ? question.answer.meaning : question.answer.word
       const spelling = [...question.answer.word]
       question.maskedIndices?.forEach((letterIndex, hiddenIndex) => { spelling[letterIndex] = quizSpellResponses[index]?.[hiddenIndex] || '＿' })
-      const selectedText = mode === 'spell' ? spelling.join('') : selected ? (mode === 'ko' || mode === 'listen' ? selected.meaning : selected.word) : '선택 안 함'
+      const selectedText = mode === 'spell' ? spelling.join('') : mode === 'speak' ? (quizSpeechRecognitions[index] || '인식 안 됨') : selected ? (mode === 'ko' || mode === 'listen' ? selected.meaning : selected.word) : '선택 안 함'
       return [{ index, prompt, expected, selectedText }]
     })
     if (mistakes.length === 0) {
@@ -1010,9 +1030,9 @@ function renderQuiz() {
   const total = quizQuestions.length
   quizCounter.textContent = `${String(quizIndex + 1).padStart(2, '0')} / ${total}`
   quizTotal.textContent = `총 ${total}문제`
-  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : '뜻을 보고 가려진 철자를 채우세요.'
-  quizQuestionEl.textContent = mode === 'ko' ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
-  quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen')
+  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : mode === 'speak' ? '화면에 나온 영어 단어를 마이크에 대고 말하세요. 최대 세 번 시도할 수 있어요.' : '뜻을 보고 가려진 철자를 채우세요.'
+  quizQuestionEl.textContent = mode === 'ko' || mode === 'speak' ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
+  quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen' || mode === 'speak')
   const selectedId = quizAnswers[quizIndex]
   quizQuestionEl.parentElement?.querySelector('.listen-play')?.remove()
   if (mode === 'listen') {
@@ -1024,6 +1044,22 @@ function renderQuiz() {
       listenAutoPlayedIndex = quizIndex
       speakQuizWord(question.answer)
     }
+  }
+  if (mode === 'speak') {
+    const attempts = quizSpeechAttempts[quizIndex] ?? 0
+    const micButton = document.createElement('button')
+    micButton.className = 'listen-play speech-start'; micButton.type = 'button'
+    micButton.textContent = activeSpeechRecognition ? '● 듣고 있어요…' : quizAnswers[quizIndex] !== null ? '✓ 정답을 확인했어요' : `🎙 말하기 (${attempts}/3)`
+    micButton.disabled = Boolean(activeSpeechRecognition) || quizAnswers[quizIndex] !== null || attempts >= 3
+    micButton.addEventListener('click', () => startSpeechAttempt(quizIndex))
+    const status = document.createElement('p')
+    status.className = `speech-recognition-status${quizAnswers[quizIndex] !== null ? ' is-success' : ''}`
+    status.textContent = quizSpeechMessages[quizIndex] || `남은 기회 ${Math.max(0, 3 - attempts)}회`
+    quizOptionsEl.replaceChildren(micButton, status)
+    quizFeedback.textContent = quizAnswers[quizIndex] !== null ? '정답이에요! 다음 문제로 넘어가세요.' : attempts >= 3 ? '세 번의 기회를 모두 사용했어요.' : '마이크 버튼을 눌러 단어를 말해 보세요.'
+    quizNextButton.disabled = quizAnswers[quizIndex] === null && attempts < 3
+    quizNextButton.textContent = quizIndex === total - 1 ? '결과 보기' : '다음 문제'
+    return
   }
   if (mode === 'spell') {
     const spelling = document.createElement('div'); spelling.className = 'spelling-word'
@@ -1078,7 +1114,71 @@ function renderQuiz() {
   quizNextButton.textContent = quizIndex === quizQuestions.length - 1 ? '채점하기' : '다음 문제'
 }
 
+function normalizeSpokenWord(value: string) {
+  return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function startSpeechAttempt(questionIndex: number) {
+  if (activeSpeechRecognition || quizAnswers[questionIndex] !== null || (quizSpeechAttempts[questionIndex] ?? 0) >= 3) return
+  const speechWindow = window as Window & { SpeechRecognition?: SpeechRecognitionConstructor; webkitSpeechRecognition?: SpeechRecognitionConstructor }
+  const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition
+  if (!Recognition) {
+    quizSpeechMessages[questionIndex] = '이 브라우저는 음성 인식을 지원하지 않아요. Chrome 또는 Edge에서 이용해 주세요.'
+    renderQuiz()
+    return
+  }
+  const recognition = new Recognition()
+  let attemptResolved = false
+  activeSpeechRecognition = recognition
+  recognition.lang = 'en-US'
+  recognition.interimResults = false
+  recognition.maxAlternatives = 1
+  quizSpeechMessages[questionIndex] = '단어를 듣고 있어요. 지금 말해 보세요.'
+  renderQuiz()
+  recognition.onresult = (event) => {
+    if (attemptResolved) return
+    attemptResolved = true
+    const transcript = event.results[0]?.[0]?.transcript?.trim() ?? ''
+    quizSpeechAttempts[questionIndex] = (quizSpeechAttempts[questionIndex] ?? 0) + 1
+    quizSpeechRecognitions[questionIndex] = transcript
+    const expected = quizQuestions[questionIndex]?.answer.word ?? ''
+    const correct = Boolean(transcript) && normalizeSpokenWord(transcript) === normalizeSpokenWord(expected)
+    if (correct) quizAnswers[questionIndex] = quizQuestions[questionIndex].answer.id
+    quizSpeechMessages[questionIndex] = correct
+      ? `“${transcript}”로 인식했어요. 정답입니다!`
+      : transcript ? `“${transcript}”로 인식했어요. 남은 기회 ${3 - quizSpeechAttempts[questionIndex]}회` : `음성을 인식하지 못했어요. 남은 기회 ${3 - quizSpeechAttempts[questionIndex]}회`
+  }
+  recognition.onerror = (event) => {
+    if (event.error === 'no-speech') {
+      if (attemptResolved) return
+      attemptResolved = true
+      quizSpeechAttempts[questionIndex] = (quizSpeechAttempts[questionIndex] ?? 0) + 1
+      quizSpeechMessages[questionIndex] = `음성을 듣지 못했어요. 남은 기회 ${3 - quizSpeechAttempts[questionIndex]}회`
+    } else if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      quizSpeechMessages[questionIndex] = '마이크 권한을 허용한 뒤 다시 시도해 주세요.'
+    } else if (event.error === 'audio-capture') {
+      quizSpeechMessages[questionIndex] = '사용할 수 있는 마이크를 찾지 못했어요.'
+    } else if (event.error !== 'aborted') {
+      quizSpeechMessages[questionIndex] = '음성 인식에 문제가 생겼어요. 다시 시도해 주세요.'
+    }
+  }
+  recognition.onend = () => {
+    if (activeSpeechRecognition !== recognition) return
+    activeSpeechRecognition = null
+    if (quizMode === 'speak' && quizIndex === questionIndex && !quizComplete) renderQuiz()
+  }
+  try {
+    recognition.start()
+  } catch {
+    activeSpeechRecognition = null
+    quizSpeechMessages[questionIndex] = '음성 인식을 시작하지 못했어요. 다시 눌러 주세요.'
+    renderQuiz()
+  }
+}
+
 function returnToMenu() {
+  activeSpeechRecognition?.abort()
+  activeSpeechRecognition = null
   document.querySelector<HTMLElement>('#settings-view')!.hidden = true
   quizView.hidden = true
   studyView.hidden = true
@@ -1266,6 +1366,7 @@ dadNote.addEventListener('click', (event) => {
 startKoreanQuizButton.addEventListener('click', () => startQuiz('ko'))
 startEnglishQuizButton.addEventListener('click', () => startQuiz('en'))
 startListenQuizButton.addEventListener('click', () => startQuiz('listen'))
+startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => {
   chooserMode = 'all'; renderCalendar(); calendarPanel.hidden = false; categoryPicker.hidden = true
@@ -1309,6 +1410,8 @@ quizRetryButton.addEventListener('click', () => {
 quizNextButton.addEventListener('click', () => {
   if (quizMode === 'spell') {
     if (quizSpellResponses[quizIndex]?.some((letter) => !letter)) return
+  } else if (quizMode === 'speak') {
+    if (quizAnswers[quizIndex] === null && (quizSpeechAttempts[quizIndex] ?? 0) < 3) return
   } else if (quizAnswers[quizIndex] === null) return
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true

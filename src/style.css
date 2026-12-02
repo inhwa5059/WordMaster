@@ -180,6 +180,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8fb79b; outline-offs
 .quiz-launch-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .quiz-launch-button { min-height: 112px; padding: 15px 9px; border: 1px solid #d6e3d6; border-radius: 17px; background: #fff; color: var(--green-dark); font-size: 26px; font-weight: 700; cursor: pointer; box-shadow: 0 5px 14px rgba(47,67,46,.04); }
 .quiz-launch-button:hover { border-color: #9dbda2; background: #f6faf4; }
+.quiz-launch-button:last-child:nth-child(odd) { grid-column: 1 / -1; width: calc(50% - 5px); justify-self: center; }
 .quiz-launch-button span { margin-right: 5px; color: #6d9a74; }
 .quiz-launch-button small { display: block; margin-top: 5px; color: #7d877d; font-size: 20px; font-weight: 500; }
 .quiz-view { width: min(100%, 540px); margin: 0 auto; padding: 42px 0 36px; flex: 1; }
@@ -191,6 +192,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8fb79b; outline-offs
 .quiz-question { margin: 0; color: #263b2e; font-size: clamp(26px, 8vw, 38px); line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
 .quiz-question.is-listen-prompt { font-size: clamp(17px,5vw,22px); line-height: 1.45; }
 .listen-play { margin-top: 14px; padding: 11px 16px; border: 1px solid #ccddcc; border-radius: 12px; background: #edf5eb; color: var(--green-dark); font-size: 15px; font-weight: 700; cursor: pointer; }
+.listen-play:disabled { opacity: .7; cursor: progress; }
+.speech-start { min-width: 190px; justify-self: center; }
+.speech-recognition-status { min-height: 18px; margin: 0; color: #788278; font-size: 12px; text-align: center; }
+.speech-recognition-status.is-success { color: var(--green); font-weight: 700; }
 .spelling-word { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; margin-top: 15px; color: #263b2e; font-size: clamp(26px,8vw,38px); font-weight: 700; letter-spacing: .03em; }
 .spelling-input { width: 31px; height: 43px; padding: 1px; border: 0; border-bottom: 3px solid #719c76; border-radius: 5px 5px 0 0; outline: 0; background: #edf5eb; color: var(--green-dark); font: inherit; text-align: center; text-transform: lowercase; }
 .spelling-input:focus { border-color: #315d3e; background: #e2f0df; }
@@ -332,6 +337,7 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
   .quiz-launch-button { min-height: 104px; padding: 12px 6px; font-size: 24px; }
   .quiz-launch-button small { font-size: 18px; }
   .quiz-launch-buttons { grid-template-columns: 1fr; }
+  .quiz-launch-button:last-child:nth-child(odd) { grid-column: auto; width: 100%; }
   .quiz-view { padding-top: 30px; }
   .importance-badge { font-size: 18px; padding: 5px 10px; }
   .examples-panel { padding: 0 18px 17px; }
