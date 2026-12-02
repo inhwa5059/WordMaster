@@ -25,6 +25,9 @@ const MARKS_KEY = 'wordmaster.learning-marks.v1'
 const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
 const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
 const QUIZ_HISTORY_KEY = 'wordmaster.quiz-history.v1'
+const SETTINGS_KEY = 'wordmaster.settings.v1'
+type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; quizCounts: Record<QuizMode, number> }
+const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, quizCounts: { ko: 20, en: 20, listen: 10, spell: 10 } }
 const MARK_LABELS: Record<Mark, string> = { hard: '어려움', good: '좋음', perfect: '완벽' }
 const REVIEW_DELAYS: Record<Mark, number> = {
   hard: 10 * 60 * 1000,
@@ -106,6 +109,27 @@ app.innerHTML = `
         </div>
       </div>
     </section>
+    <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
+      <p class="eyebrow">PREFERENCES</p>
+      <h1 id="settings-title">설정</h1>
+      <section class="settings-group" aria-labelledby="study-settings-title"><h2 id="study-settings-title">단어 학습</h2>
+        <label class="setting-row"><span><strong>단어 자동 재생</strong><small>학습을 시작하거나 다음 단어로 넘어갈 때 발음을 재생해요.</small></span><input id="setting-auto-play" type="checkbox" role="switch"></label>
+        <label class="setting-row"><span><strong>예시 자동 보기</strong><small>단어 카드에서 예문을 자동으로 펼쳐요.</small></span><input id="setting-auto-examples" type="checkbox" role="switch"></label>
+      </section>
+      <section class="settings-group" aria-labelledby="quiz-settings-title"><h2 id="quiz-settings-title">퀴즈 문제 수</h2>
+        <label class="setting-row"><span><strong>뜻 고르기</strong></span><select data-quiz-count="ko" aria-label="뜻 고르기 문제 수"></select></label>
+        <label class="setting-row"><span><strong>단어 고르기</strong></span><select data-quiz-count="en" aria-label="단어 고르기 문제 수"></select></label>
+        <label class="setting-row"><span><strong>듣기 퀴즈</strong></span><select data-quiz-count="listen" aria-label="듣기 퀴즈 문제 수"></select></label>
+        <label class="setting-row"><span><strong>철자 완성</strong></span><select data-quiz-count="spell" aria-label="철자 완성 문제 수"></select></label>
+      </section>
+      <section class="settings-group reset-group" aria-labelledby="reset-settings-title"><h2 id="reset-settings-title">학습 데이터 초기화</h2>
+        <p class="settings-description">초기화할 항목을 선택하면 먼저 확인 메시지가 표시돼요.</p>
+        <button class="reset-button" data-reset="marks" type="button">단어 학습 데이터 초기화</button>
+        <button class="reset-button" data-reset="daily" type="button">오늘의 단어 학습 초기화</button>
+        <button class="reset-button" data-reset="quiz" type="button">퀴즈 이력 초기화</button>
+        <button class="reset-button reset-all" data-reset="all" type="button">전체 데이터 초기화</button>
+      </section>
+    </section>
     <section id="study" class="study" aria-labelledby="page-title" hidden>
       <div class="intro">
         <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
@@ -177,6 +201,10 @@ app.innerHTML = `
       </div>
     </section>
     <footer class="footer"><span class="footer-icon">♡</span> 엄마 아빠는 석현이를 너무나도 사랑해 ♡</footer>
+    <nav class="bottom-nav" aria-label="주요 메뉴">
+      <button id="nav-home" class="nav-item is-active" type="button" aria-current="page"><span aria-hidden="true">⌂</span>홈</button>
+      <button id="nav-settings" class="nav-item" type="button"><span aria-hidden="true">⚙</span>설정</button>
+    </nav>
     <p id="status" class="sr-only" aria-live="polite"></p>
   </main>
 `
@@ -281,6 +309,79 @@ let chooserMode: 'all' | 'review' | 'weak' = 'all'
 let selectedStudyDate = new Date()
 let listenAutoPlayedIndex = -1
 let exampleTranslations = loadExampleTranslations()
+let settings = loadSettings()
+
+function loadSettings(): AppSettings {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<AppSettings>
+    return {
+      autoPlayWord: typeof saved.autoPlayWord === 'boolean' ? saved.autoPlayWord : DEFAULT_SETTINGS.autoPlayWord,
+      autoShowExamples: typeof saved.autoShowExamples === 'boolean' ? saved.autoShowExamples : DEFAULT_SETTINGS.autoShowExamples,
+      quizCounts: Object.fromEntries((['ko', 'en', 'listen', 'spell'] as QuizMode[]).map((mode) => {
+        const value = saved.quizCounts?.[mode]
+        return [mode, Number.isInteger(value) && value! >= 5 && value! <= 30 ? value : DEFAULT_SETTINGS.quizCounts[mode]]
+      })) as Record<QuizMode, number>,
+    }
+  } catch { return { ...DEFAULT_SETTINGS, quizCounts: { ...DEFAULT_SETTINGS.quizCounts } } }
+}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch { statusEl.textContent = '설정을 저장하지 못했습니다.' }
+}
+
+function renderSettings() {
+  document.querySelector<HTMLInputElement>('#setting-auto-play')!.checked = settings.autoPlayWord
+  document.querySelector<HTMLInputElement>('#setting-auto-examples')!.checked = settings.autoShowExamples
+  for (const select of document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]')) {
+    const mode = select.dataset.quizCount as QuizMode
+    select.replaceChildren(...[5, 10, 15, 20, 25, 30].map((count) => {
+      const option = document.createElement('option')
+      option.value = String(count); option.textContent = `${count}문제`; option.selected = settings.quizCounts[mode] === count
+      return option
+    }))
+  }
+}
+
+function showSettings() {
+  categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
+  document.querySelector<HTMLElement>('#settings-view')!.hidden = false
+  document.querySelector<HTMLButtonElement>('#nav-home')!.classList.remove('is-active')
+  document.querySelector<HTMLButtonElement>('#nav-home')!.removeAttribute('aria-current')
+  document.querySelector<HTMLButtonElement>('#nav-settings')!.classList.add('is-active')
+  document.querySelector<HTMLButtonElement>('#nav-settings')!.setAttribute('aria-current', 'page')
+  renderSettings()
+}
+
+function showHome() {
+  document.querySelector<HTMLElement>('#settings-view')!.hidden = true
+  document.querySelector<HTMLButtonElement>('#nav-settings')!.classList.remove('is-active')
+  document.querySelector<HTMLButtonElement>('#nav-settings')!.removeAttribute('aria-current')
+  document.querySelector<HTMLButtonElement>('#nav-home')!.classList.add('is-active')
+  document.querySelector<HTMLButtonElement>('#nav-home')!.setAttribute('aria-current', 'page')
+  returnToMenu()
+}
+
+function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
+  const labels = { marks: '단어 학습 데이터(어려움/좋음/완벽 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력' }
+  if (!window.confirm(`${labels[kind]}을(를) 초기화할까요? 이 작업은 되돌릴 수 없습니다.`)) return
+  try {
+    if (kind === 'marks' || kind === 'all') { localStorage.removeItem(MARKS_KEY); marks.clear(); scheduledReviewIds.clear() }
+    if (kind === 'daily' || kind === 'all') {
+      for (const key of Object.keys(localStorage)) if (key.startsWith('wordmaster.daily.')) localStorage.removeItem(key)
+      localStorage.removeItem(COMPLETED_DAYS_KEY)
+    }
+    if (kind === 'quiz' || kind === 'all') localStorage.removeItem(QUIZ_HISTORY_KEY)
+  } catch { statusEl.textContent = '일부 데이터를 초기화하지 못했습니다.' }
+  renderDailyGoal(); renderDashboard(); renderCategories(); render()
+  statusEl.textContent = `${labels[kind]}을(를) 초기화했습니다.`
+}
+
+document.querySelector<HTMLButtonElement>('#nav-home')!.addEventListener('click', showHome)
+document.querySelector<HTMLButtonElement>('#nav-settings')!.addEventListener('click', showSettings)
+document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener('change', (event) => { settings.autoPlayWord = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
+document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
+document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]').forEach((select) => select.addEventListener('change', () => { settings.quizCounts[select.dataset.quizCount as QuizMode] = Number(select.value); saveSettings(); updateQuizLaunchLabels() }))
+document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as 'marks' | 'daily' | 'quiz' | 'all')))
 
 function loadExampleTranslations(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) ?? '{}') as Record<string, string> } catch { return {} }
@@ -318,6 +419,16 @@ function loadQuizHistory(): QuizHistoryEntry[] {
 
 function quizModeLabel(mode: QuizMode): string {
   return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', spell: '철자 완성' })[mode]
+}
+
+function updateQuizLaunchLabels() {
+  const modes: QuizMode[] = ['ko', 'en', 'listen', 'spell']
+  modes.forEach((mode, index) => {
+    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpellQuizButton][index]
+    let small = button.querySelector('small')
+    if (!small) { small = document.createElement('small'); button.append(small) }
+    small.textContent = `${settings.quizCounts[mode]}문제`
+  })
 }
 
 function historyDateLabel(dateKey: string): string {
@@ -475,7 +586,8 @@ function startCategory(category: string, studyDate = new Date()) {
   revealed = false; examplesVisible = false; categoryView.hidden = true; studyView.hidden = false
   render(); saveState()
   const firstCard = studyDeck[0]
-  if (firstCard) speakWord(firstCard.word)
+  if (firstCard && settings.autoShowExamples) { examplesVisible = true; render() }
+  if (firstCard && settings.autoPlayWord) speakWord(firstCard.word)
 }
 
 function saveState() {
@@ -649,7 +761,7 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
-  const answers = shuffled(words).slice(0, mode === 'listen' || mode === 'spell' ? 10 : 20)
+  const answers = shuffled(words).slice(0, settings.quizCounts[mode])
   return answers.map((answer) => {
     const getChoiceText = (word: Word) => mode === 'ko' || mode === 'listen' ? word.meaning : word.word
     const seen = new Set([getChoiceText(answer)])
@@ -671,7 +783,7 @@ function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
 }
 
 function startQuiz(mode: QuizMode) {
-  const questionCount = mode === 'listen' || mode === 'spell' ? 10 : 20
+  const questionCount = settings.quizCounts[mode]
   if (words.length < questionCount) {
     statusEl.textContent = `퀴즈를 만들 단어가 ${questionCount}개보다 적습니다.`
     return
@@ -820,6 +932,7 @@ function renderQuiz() {
 }
 
 function returnToMenu() {
+  document.querySelector<HTMLElement>('#settings-view')!.hidden = true
   quizView.hidden = true
   studyView.hidden = true
   categoryView.hidden = false
@@ -965,7 +1078,8 @@ function moveTo(index: number) {
   saveState()
   render()
   statusEl.textContent = `${currentIndex + 1}번째 단어, ${studyDeck[currentIndex].word.word}`
-  speakWord(studyDeck[currentIndex].word)
+  if (settings.autoShowExamples) { examplesVisible = true; render() }
+  if (settings.autoPlayWord) speakWord(studyDeck[currentIndex].word)
 }
 
 function markCurrent(mark: Mark) {
@@ -1210,6 +1324,7 @@ async function initialize() {
   if (splash) window.setTimeout(() => splash.classList.add('opening-done'), 1300)
   renderDailyGoal()
   renderDashboard()
+  updateQuizLaunchLabels()
   render()
 }
 
