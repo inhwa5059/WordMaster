@@ -18,6 +18,7 @@ type StudyCard = { word: Word; review: boolean }
 type QuizMode = 'ko' | 'en' | 'listen' | 'spell'
 type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[] }
 type QuizHistoryEntry = { id: string; mode: QuizMode; completedAt: string; score: number; total: number }
+type GameState = { totalXp: number; attendanceDays: string[]; wordMissionDays: string[]; quizMissionDays: string[]; quizAnswersByDay: Record<string, number> }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
 const WORD_CACHE_KEY = 'wordmaster.words.v1'
@@ -26,6 +27,9 @@ const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
 const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
 const QUIZ_HISTORY_KEY = 'wordmaster.quiz-history.v1'
 const SETTINGS_KEY = 'wordmaster.settings.v1'
+const GAME_STATE_KEY = 'wordmaster.game-state.v1'
+const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
+const DINO_STAGE_IMAGES = { novice: `${import.meta.env.BASE_URL}img/level-novice.png`, apprentice: `${import.meta.env.BASE_URL}img/level-apprentice.png`, skilled: `${import.meta.env.BASE_URL}img/level-skilled.png`, master: `${import.meta.env.BASE_URL}img/level-master.png` }
 type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; quizCounts: Record<QuizMode, number> }
 const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, quizCounts: { ko: 20, en: 20, listen: 10, spell: 10 } }
 const MARK_LABELS: Record<Mark, string> = { hard: '어려움', good: '좋음', perfect: '완벽' }
@@ -42,11 +46,26 @@ app.innerHTML = `
   </section>
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span> 석현이의 단어 공부장</a>
-      <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog">
-        <img src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="영어 단어를 공부하는 귀여운 공룡" />
-      </button>
+      <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span><span class="brand-name">석현이의 단어 공부장</span></a>
+      <div class="topbar-actions">
+        <button id="level-trigger" class="level-trigger" type="button" aria-label="레벨과 경험치 확인" aria-haspopup="dialog">
+          <span id="level-trigger-title">Lv. 1 초보</span><span class="mini-xp-track"><i id="level-trigger-fill"></i></span><small id="level-trigger-xp">0 / 50 XP</small>
+        </button>
+        <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog">
+          <img id="header-dino" src="${BASE_DINO_IMAGE}" alt="영어 단어를 공부하는 귀여운 공룡" />
+        </button>
+      </div>
     </header>
+    <dialog id="level-dialog" class="level-dialog" aria-labelledby="level-dialog-title">
+      <button id="level-dialog-close" class="dialog-close" type="button" aria-label="닫기">×</button>
+      <img id="level-dialog-dino" class="level-dialog-dino" src="${BASE_DINO_IMAGE}" alt="레벨에 따라 성장하는 공룡" />
+      <p class="eyebrow">MY ADVENTURE</p>
+      <h2 id="level-dialog-title">Level 1 · 초보</h2>
+      <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
+      <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
+      <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p></section>
+    </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
       <img class="dialog-mascot" src="${import.meta.env.BASE_URL}img/studying_dino.jfif" alt="" />
@@ -64,6 +83,7 @@ app.innerHTML = `
         <div class="goal-heading"><h2>오늘의 학습 목표</h2><span id="goal-count">0 / 20개</span></div>
         <div class="goal-track" role="progressbar" aria-label="오늘 학습한 단어" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="goal-fill"></span></div>
         <p id="goal-caption">오늘의 단어를 학습해 목표를 채워 보세요.</p>
+        <section id="daily-missions" class="daily-missions" aria-label="오늘의 일일 미션"></section>
       </section>
       <div class="home-tiles" aria-label="학습 메뉴">
         <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘 공부할 날짜 확인</small></button>
@@ -246,6 +266,18 @@ const goalCount = document.querySelector<HTMLSpanElement>('#goal-count')!
 const goalFill = document.querySelector<HTMLSpanElement>('#goal-fill')!
 const goalTrack = document.querySelector<HTMLElement>('.goal-track')!
 const goalCaption = document.querySelector<HTMLParagraphElement>('#goal-caption')!
+const dailyMissions = document.querySelector<HTMLElement>('#daily-missions')!
+const levelTrigger = document.querySelector<HTMLButtonElement>('#level-trigger')!
+const levelDialog = document.querySelector<HTMLDialogElement>('#level-dialog')!
+const levelTriggerTitle = document.querySelector<HTMLElement>('#level-trigger-title')!
+const levelTriggerXp = document.querySelector<HTMLElement>('#level-trigger-xp')!
+const levelTriggerFill = document.querySelector<HTMLElement>('#level-trigger-fill')!
+const levelDialogTitle = document.querySelector<HTMLHeadingElement>('#level-dialog-title')!
+const levelDialogTotal = document.querySelector<HTMLElement>('#level-dialog-total')!
+const levelDialogFill = document.querySelector<HTMLElement>('#level-dialog-fill')!
+const levelDialogProgress = document.querySelector<HTMLElement>('#level-dialog-progress')!
+const headerDino = document.querySelector<HTMLImageElement>('#header-dino')!
+const levelDialogDino = document.querySelector<HTMLImageElement>('#level-dialog-dino')!
 const studyView = document.querySelector<HTMLElement>('#study')!
 const quizView = document.querySelector<HTMLElement>('#quiz-view')!
 const startKoreanQuizButton = document.querySelector<HTMLButtonElement>('#start-korean-quiz')!
@@ -310,6 +342,7 @@ let selectedStudyDate = new Date()
 let listenAutoPlayedIndex = -1
 let exampleTranslations = loadExampleTranslations()
 let settings = loadSettings()
+let gameState = loadGameState()
 
 function loadSettings(): AppSettings {
   try {
@@ -327,6 +360,111 @@ function loadSettings(): AppSettings {
 
 function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) } catch { statusEl.textContent = '설정을 저장하지 못했습니다.' }
+}
+
+function loadGameState(): GameState {
+  try {
+    const saved = JSON.parse(localStorage.getItem(GAME_STATE_KEY) ?? '{}') as Partial<GameState>
+    return {
+      totalXp: Number.isFinite(saved.totalXp) ? Math.max(0, Math.floor(saved.totalXp!)) : 0,
+      attendanceDays: Array.isArray(saved.attendanceDays) ? saved.attendanceDays.filter((day): day is string => typeof day === 'string') : [],
+      wordMissionDays: Array.isArray(saved.wordMissionDays) ? saved.wordMissionDays.filter((day): day is string => typeof day === 'string') : [],
+      quizMissionDays: Array.isArray(saved.quizMissionDays) ? saved.quizMissionDays.filter((day): day is string => typeof day === 'string') : [],
+      quizAnswersByDay: saved.quizAnswersByDay && typeof saved.quizAnswersByDay === 'object' ? saved.quizAnswersByDay : {},
+    }
+  } catch { return { totalXp: 0, attendanceDays: [], wordMissionDays: [], quizMissionDays: [], quizAnswersByDay: {} } }
+}
+
+function saveGameState() {
+  try { localStorage.setItem(GAME_STATE_KEY, JSON.stringify(gameState)) } catch { statusEl.textContent = '경험치 정보를 저장하지 못했습니다.' }
+}
+
+function levelInfo() {
+  let level = 1
+  let progressXp = gameState.totalXp
+  let nextLevelXp = level * 50
+  while (progressXp >= nextLevelXp) { progressXp -= nextLevelXp; level += 1; nextLevelXp = level * 50 }
+  return { level, progressXp, nextLevelXp }
+}
+
+function levelTitle(level: number) {
+  if (level >= 20) return '마스터'
+  if (level >= 11) return '숙련'
+  if (level >= 6) return '견습'
+  return '초보'
+}
+
+function levelImage(level: number) {
+  if (level >= 20) return DINO_STAGE_IMAGES.master
+  if (level >= 11) return DINO_STAGE_IMAGES.skilled
+  if (level >= 6) return DINO_STAGE_IMAGES.apprentice
+  return DINO_STAGE_IMAGES.novice
+}
+
+function renderGameProfile() {
+  const { level, progressXp, nextLevelXp } = levelInfo()
+  const title = levelTitle(level)
+  const image = levelImage(level)
+  levelTriggerTitle.textContent = `Lv. ${level} ${title}`
+  levelTriggerXp.textContent = `${progressXp} / ${nextLevelXp} XP`
+  levelTriggerFill.style.width = `${Math.min(100, progressXp / nextLevelXp * 100)}%`
+  levelDialogTitle.textContent = `Level ${level} · ${title}`
+  levelDialogTotal.textContent = `누적 경험치 ${gameState.totalXp} XP`
+  levelDialogFill.style.width = `${Math.min(100, progressXp / nextLevelXp * 100)}%`
+  levelDialogProgress.textContent = `다음 레벨까지 ${nextLevelXp - progressXp} XP (${progressXp} / ${nextLevelXp})`
+  const progressBar = levelDialogFill.parentElement!
+  progressBar.setAttribute('aria-valuemin', '0'); progressBar.setAttribute('aria-valuemax', String(nextLevelXp)); progressBar.setAttribute('aria-valuenow', String(progressXp))
+  headerDino.src = image; headerDino.onerror = () => { headerDino.src = BASE_DINO_IMAGE }
+  levelDialogDino.src = image; levelDialogDino.onerror = () => { levelDialogDino.src = BASE_DINO_IMAGE }
+}
+
+function awardXp(amount: number) {
+  gameState.totalXp = Math.max(0, gameState.totalXp + amount)
+  saveGameState()
+  renderGameProfile()
+}
+
+function claimDailyMission(mission: 'attendanceDays' | 'wordMissionDays' | 'quizMissionDays', xp: number) {
+  const today = localDateKey()
+  if (gameState[mission].includes(today)) return false
+  gameState[mission].push(today)
+  awardXp(xp)
+  saveGameState()
+  renderMissions()
+  return true
+}
+
+function renderMissions() {
+  const today = localDateKey()
+  const missions = [
+    { key: 'attendanceDays', title: '출석하기', xp: 5, done: gameState.attendanceDays.includes(today) },
+    { key: 'wordMissionDays', title: '단어 20개 학습하기', xp: 20, done: gameState.wordMissionDays.includes(today) },
+    { key: 'quizMissionDays', title: '퀴즈 20문제 풀기', xp: 20, done: gameState.quizMissionDays.includes(today) },
+  ]
+  dailyMissions.replaceChildren(...missions.map((mission) => {
+    const row = document.createElement('div')
+    row.className = `mission-row${mission.done ? ' is-complete' : ''}`
+    const icon = document.createElement('span'); icon.className = 'mission-check'; icon.textContent = mission.done ? '✓' : '○'
+    const title = document.createElement('span'); title.className = 'mission-title'; title.textContent = mission.title
+    const reward = document.createElement('strong'); reward.className = 'mission-reward'; reward.textContent = `+${mission.xp} XP`
+    row.append(icon, title, reward)
+    return row
+  }))
+}
+
+function commitQuizAnswer() {
+  const mode = quizMode
+  const question = quizQuestions[quizIndex]
+  if (!mode || !question) return
+  const correct = mode === 'spell'
+    ? quizSpellResponses[quizIndex]?.join('').toLowerCase() === question.maskedIndices?.map((index) => question.answer.word[index]).join('').toLowerCase()
+    : quizAnswers[quizIndex] === question.answer.id
+  const earned = correct ? (mode === 'spell' ? 3 : 1) : -1
+  awardXp(earned)
+  const today = localDateKey()
+  gameState.quizAnswersByDay[today] = (gameState.quizAnswersByDay[today] ?? 0) + 1
+  saveGameState()
+  if (gameState.quizAnswersByDay[today] >= 20) claimDailyMission('quizMissionDays', 20)
 }
 
 function renderSettings() {
@@ -362,7 +500,7 @@ function showHome() {
 }
 
 function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
-  const labels = { marks: '단어 학습 데이터(어려움/좋음/완벽 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력' }
+  const labels = { marks: '단어 학습 데이터(어려움/좋음/완벽 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력과 경험치' }
   if (!window.confirm(`${labels[kind]}을(를) 초기화할까요? 이 작업은 되돌릴 수 없습니다.`)) return
   try {
     if (kind === 'marks' || kind === 'all') { localStorage.removeItem(MARKS_KEY); marks.clear(); scheduledReviewIds.clear() }
@@ -371,8 +509,13 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
       localStorage.removeItem(COMPLETED_DAYS_KEY)
     }
     if (kind === 'quiz' || kind === 'all') localStorage.removeItem(QUIZ_HISTORY_KEY)
+    if (kind === 'all') {
+      gameState = { totalXp: 0, attendanceDays: [], wordMissionDays: [], quizMissionDays: [], quizAnswersByDay: {} }
+      localStorage.removeItem(GAME_STATE_KEY)
+    }
   } catch { statusEl.textContent = '일부 데이터를 초기화하지 못했습니다.' }
   renderDailyGoal(); renderDashboard(); renderCategories(); render()
+  renderGameProfile(); renderMissions()
   statusEl.textContent = `${labels[kind]}을(를) 초기화했습니다.`
 }
 
@@ -500,6 +643,8 @@ function renderDailyGoal() {
   goalFill.style.width = `${count * 5}%`
   goalTrack.setAttribute('aria-valuenow', String(count))
   goalCaption.textContent = count >= 20 ? '오늘의 학습 목표를 달성했어요! 멋져요.' : `오늘 ${20 - count}개를 더 학습하면 목표를 달성해요.`
+  if (count >= 20) claimDailyMission('wordMissionDays', 20)
+  renderMissions()
 }
 
 function fitWordToCard() {
@@ -1109,6 +1254,9 @@ backCategoriesButton.addEventListener('click', () => {
   returnToMenu()
 })
 dadNoteTrigger.addEventListener('click', () => dadNote.showModal())
+levelTrigger.addEventListener('click', () => levelDialog.showModal())
+document.querySelector<HTMLButtonElement>('#level-dialog-close')!.addEventListener('click', () => levelDialog.close())
+levelDialog.addEventListener('click', (event) => { if (event.target === levelDialog) levelDialog.close() })
 dadNoteClose.addEventListener('click', () => dadNote.close())
 dadNote.addEventListener('click', (event) => {
   if (event.target === dadNote) dadNote.close()
@@ -1160,6 +1308,7 @@ quizNextButton.addEventListener('click', () => {
   if (quizMode === 'spell') {
     if (quizSpellResponses[quizIndex]?.some((letter) => !letter)) return
   } else if (quizAnswers[quizIndex] === null) return
+  commitQuizAnswer()
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
   } else {
@@ -1313,6 +1462,8 @@ async function initialize() {
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
+  const today = localDateKey()
+  if (!gameState.attendanceDays.includes(today)) claimDailyMission('attendanceDays', 5)
   loadMarks()
   categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
   wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
@@ -1323,6 +1474,8 @@ async function initialize() {
   const splash = document.querySelector<HTMLElement>('#opening')
   if (splash) window.setTimeout(() => splash.classList.add('opening-done'), 1300)
   renderDailyGoal()
+  renderMissions()
+  renderGameProfile()
   renderDashboard()
   updateQuizLaunchLabels()
   render()
