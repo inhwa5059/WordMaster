@@ -99,10 +99,10 @@ app.innerHTML = `
         <section id="daily-missions" class="daily-missions" aria-label="오늘의 일일 미션"></section>
       </section>
       <div class="home-tiles" aria-label="학습 메뉴">
-        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>달력에서 오늘 공부할 날짜 확인</small></button>
+        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>오늘 공부할 날짜 확인</small></button>
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small>스마트 복습 또는 취약 단어</small></button>
-        <button class="home-tile tile-story" id="tile-story" type="button"><span class="tile-icon">✧</span><span class="tile-title">그냥 마법 이야기 만들기</span><small>단어 예문으로 오프라인 이야기 만들기</small></button>
+        <button class="home-tile tile-story" id="tile-story" type="button"><span class="tile-icon">✧</span><span class="tile-title">마법 이야기 만들기</span><small>단어 예문으로 이야기 만들기</small></button>
       </div>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
@@ -111,7 +111,7 @@ app.innerHTML = `
             <span class="dashboard-summary-label">학습한 단어</span><strong id="learned-total">0 / 0</strong><small>눌러서 날짜별 기록 보기</small>
           </button>
           <button id="quiz-summary-toggle" class="dashboard-summary" type="button" aria-expanded="false" aria-controls="quiz-history">
-            <span class="dashboard-summary-label">최근 퀴즈</span><strong id="quiz-summary-value">아직 기록이 없어요</strong><small>눌러서 전체 기록 보기</small>
+            <span class="dashboard-summary-label">최근 퀴즈</span><strong id="quiz-summary-value">아직 기록 없음</strong><small>눌러서 전체 기록 보기</small>
           </button>
         </div>
         <div id="dashboard-recent-quizzes" class="dashboard-recent-quizzes" aria-label="최근 퀴즈 3회"></div>
