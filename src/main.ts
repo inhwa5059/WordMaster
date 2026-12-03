@@ -76,7 +76,7 @@ app.innerHTML = `
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
-      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p></section>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
@@ -84,10 +84,7 @@ app.innerHTML = `
       <h2 id="dad-note-title">사랑하는 석현이에게</h2>
       <p class="dad-note-message">사랑하는 석현이에게, 석현이만을 위해 아빠가 영어 단어장 앱을 만들었어. 언제나 싫은 소리 안하고 묵묵히 열심히 공부하는 석현이가 너무 자랑스러워. 앞으로도 파이팅 하자! 사랑하는 아빠가 2026년 11월 30일</p>
     </dialog>
-    <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
-      <div class="category-intro">
-        <h1 id="category-page-title">오늘도 한 걸음씩!</h1>
-      </div>
+    <section id="category-view" class="category-view" aria-label="학습 홈" hidden>
       <section class="daily-goal" aria-label="오늘의 학습 목표">
         <div class="goal-heading"><h2>오늘의 학습 목표</h2><span id="goal-count">0 / 20개</span></div>
         <div class="goal-track" role="progressbar" aria-label="오늘 학습한 단어" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="goal-fill"></span></div>
@@ -98,11 +95,34 @@ app.innerHTML = `
         <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>오늘 공부할 날짜 확인</small></button>
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small>스마트 복습 또는 취약 단어</small></button>
-        <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>짧은 퍼즐로 머리 풀기</small></button>
+        <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>네모네모로직</small></button>
       </div>
       <section id="puzzle-view" class="puzzle-view" aria-labelledby="puzzle-title" hidden>
         <button id="puzzle-back" class="back-button" type="button">← 메인 메뉴</button>
-        <div class="puzzle-placeholder"><span class="puzzle-placeholder-icon" aria-hidden="true">◇</span><h2 id="puzzle-title">두뇌 퍼즐</h2><p>새로운 퍼즐 게임을 준비하고 있어요.</p><small>어떤 게임을 넣을지는 다음 단계에서 정할게요.</small></div>
+        <div id="puzzle-menu" class="puzzle-menu">
+          <h2 id="puzzle-title">네모네모로직</h2>
+          <div class="puzzle-levels">
+            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>8 × 8</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>12 × 12</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15</small></button>
+          </div>
+        </div>
+        <div id="puzzle-game" class="puzzle-game" hidden>
+          <div class="puzzle-toolbar">
+            <strong id="puzzle-level-label"></strong>
+            <div class="puzzle-modes" role="group" aria-label="입력 방식">
+              <button id="puzzle-mode-fill" class="puzzle-mode is-active" type="button" aria-pressed="true">■ 칠하기</button>
+              <button id="puzzle-mode-mark" class="puzzle-mode" type="button" aria-pressed="false">✕ 표시</button>
+            </div>
+          </div>
+          <div id="puzzle-board" class="nono-wrap"><div id="nono-grid" class="nono-grid" role="grid" aria-label="네모네모로직 판"></div></div>
+          <p id="puzzle-status" class="puzzle-status" aria-live="polite"></p>
+          <div class="puzzle-actions">
+            <button id="puzzle-reset" type="button">처음부터</button>
+            <button id="puzzle-new" type="button">새 퍼즐</button>
+            <button id="puzzle-levels-back" type="button">난이도 선택</button>
+          </div>
+        </div>
       </section>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
@@ -121,7 +141,6 @@ app.innerHTML = `
       </section>
       <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-title">
         <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button></div>
-        <p class="calendar-caption">공부할 날짜를 선택하세요. 오늘은 분홍색, 학습을 마친 날은 파란색으로 표시돼요.</p>
         <div class="calendar-month-nav"><button id="calendar-prev" type="button" aria-label="이전 달">‹</button><h2 id="calendar-title"></h2><button id="calendar-next" type="button" aria-label="다음 달">›</button></div>
         <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div id="calendar-grid" class="calendar-grid" aria-label="학습 달력"></div>
@@ -339,6 +358,14 @@ const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
 const cardContent = document.querySelector<HTMLElement>('.card-content')!
 const reviewSubtiles = document.querySelector<HTMLElement>('#review-subtiles')!
+const puzzleMenu = document.querySelector<HTMLElement>('#puzzle-menu')!
+const puzzleGame = document.querySelector<HTMLElement>('#puzzle-game')!
+const puzzleLevelLabel = document.querySelector<HTMLElement>('#puzzle-level-label')!
+const puzzleModeFill = document.querySelector<HTMLButtonElement>('#puzzle-mode-fill')!
+const puzzleModeMark = document.querySelector<HTMLButtonElement>('#puzzle-mode-mark')!
+const puzzleStatus = document.querySelector<HTMLParagraphElement>('#puzzle-status')!
+const nonoWrap = document.querySelector<HTMLDivElement>('#puzzle-board')!
+const nonoGrid = document.querySelector<HTMLDivElement>('#nono-grid')!
 const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
@@ -1246,7 +1273,6 @@ function returnToMenu() {
   menuSubview.hidden = true
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = false
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = false
-  document.querySelector<HTMLElement>('.category-intro')!.hidden = false
   learningDashboard.hidden = false
   chooserMode = 'all'
   renderDailyGoal()
@@ -1427,17 +1453,17 @@ startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => {
   chooserMode = 'all'; renderCalendar(); calendarPanel.hidden = false; categoryPicker.hidden = true
-  quizLauncher.hidden = true; reviewSubtiles.hidden = true; learningDashboard.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+  quizLauncher.hidden = true; reviewSubtiles.hidden = true; learningDashboard.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
 })
 document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click', () => {
   quizLauncher.hidden = false; categoryPicker.hidden = true; calendarPanel.hidden = true
   reviewSubtiles.hidden = true
   learningDashboard.hidden = true
   menuSubview.hidden = false
-  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
 })
 document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('click', showReviewSubtiles)
-document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', () => { document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true; document.querySelector<HTMLElement>('#puzzle-view')!.hidden = false })
+document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', openPuzzle)
 document.querySelector<HTMLButtonElement>('#puzzle-back')!.addEventListener('click', returnToMenu)
 document.querySelector<HTMLButtonElement>('#tile-smart-review')!.addEventListener('click', () => showCategoryPicker('review', '스마트 복습할 섹션'))
 document.querySelector<HTMLButtonElement>('#tile-weak-review')!.addEventListener('click', () => showCategoryPicker('weak', '취약 단어가 있는 섹션'))
@@ -1450,14 +1476,13 @@ function showReviewSubtiles() {
   learningDashboard.hidden = true; menuSubview.hidden = false; reviewSubtiles.hidden = false
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
-  document.querySelector<HTMLElement>('.category-intro')!.hidden = true
 }
 function showCategoryPicker(mode: 'review' | 'weak', title: string) {
   chooserMode = mode; pickerTitle.textContent = title; renderCategories()
   calendarPanel.hidden = true; categoryPicker.hidden = false; quizLauncher.hidden = true
   menuSubview.hidden = false; reviewSubtiles.hidden = true
   learningDashboard.hidden = true
-  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
 }
 learnedSummaryToggle.addEventListener('click', () => {
   dailyHistory.hidden = !dailyHistory.hidden
@@ -1599,6 +1624,217 @@ speakButton.addEventListener('click', () => {
   const current = studyDeck[currentIndex]?.word
   if (current) speakWord(current)
 })
+// ---- 네모네모로직 (두뇌 퍼즐) ----
+type PuzzleLevel = 'easy' | 'medium' | 'hard'
+type PuzzleCell = 0 | 1 | 2 // 0: 빈칸, 1: 칠함, 2: X 표시
+const PUZZLE_LEVELS: Record<PuzzleLevel, { label: string; size: number }> = {
+  easy: { label: '쉬움', size: 8 },
+  medium: { label: '중간', size: 12 },
+  hard: { label: '어려움', size: 15 },
+}
+const PUZZLE_FILL_RATIO = 0.6
+let puzzleLevel: PuzzleLevel = 'easy'
+let puzzleRowClues: number[][] = []
+let puzzleColClues: number[][] = []
+let puzzleCells: PuzzleCell[][] = []
+let puzzleCellEls: HTMLElement[][] = []
+let puzzleRowClueEls: HTMLElement[] = []
+let puzzleColClueEls: HTMLElement[] = []
+let puzzleTarget = 0
+let puzzleSolved = false
+let puzzleMode: 1 | 2 = 1
+let puzzlePaint: PuzzleCell | null = null
+
+function makePuzzleGrid(size: number): boolean[][] {
+  const total = size * size
+  const filledCount = Math.round(total * PUZZLE_FILL_RATIO)
+  const grid = Array.from({ length: size }, () => Array<boolean>(size).fill(false))
+  for (const index of shuffled(Array.from({ length: total }, (_, position) => position)).slice(0, filledCount)) {
+    grid[Math.floor(index / size)][index % size] = true
+  }
+  return grid
+}
+
+function lineClue(line: boolean[]): number[] {
+  const clue: number[] = []
+  let run = 0
+  for (const filled of line) {
+    if (filled) run += 1
+    else if (run > 0) { clue.push(run); run = 0 }
+  }
+  if (run > 0) clue.push(run)
+  return clue.length > 0 ? clue : [0]
+}
+
+function sameClue(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
+}
+
+function playerRowClue(r: number): number[] {
+  return lineClue(puzzleCells[r].map((cell) => cell === 1))
+}
+
+function playerColClue(c: number): number[] {
+  return lineClue(puzzleCells.map((row) => row[c] === 1))
+}
+
+function refreshPuzzleLines(r: number, c: number) {
+  puzzleRowClueEls[r].classList.toggle('is-done', sameClue(playerRowClue(r), puzzleRowClues[r]))
+  puzzleColClueEls[c].classList.toggle('is-done', sameClue(playerColClue(c), puzzleColClues[c]))
+}
+
+function updatePuzzleStatus() {
+  const filled = puzzleCells.flat().filter((cell) => cell === 1).length
+  puzzleStatus.textContent = puzzleSolved ? '🎉 퍼즐 완성! 정말 잘했어요.' : `칠한 칸 ${filled} / ${puzzleTarget}`
+  puzzleStatus.classList.toggle('is-solved', puzzleSolved)
+}
+
+function setPuzzleMode(mode: 1 | 2) {
+  puzzleMode = mode
+  puzzleModeFill.classList.toggle('is-active', mode === 1)
+  puzzleModeMark.classList.toggle('is-active', mode === 2)
+  puzzleModeFill.setAttribute('aria-pressed', String(mode === 1))
+  puzzleModeMark.setAttribute('aria-pressed', String(mode === 2))
+}
+
+function buildClueElement(className: string, clue: number[]): HTMLElement {
+  const element = document.createElement('div')
+  element.className = className
+  element.append(...clue.map((value) => Object.assign(document.createElement('span'), { textContent: String(value) })))
+  return element
+}
+
+function renderPuzzle() {
+  const size = puzzleRowClues.length
+  const items: HTMLElement[] = [Object.assign(document.createElement('div'), { className: 'nono-corner' })]
+  puzzleColClueEls = puzzleColClues.map((clue) => buildClueElement('nono-col-clue', clue))
+  items.push(...puzzleColClueEls)
+  puzzleRowClueEls = []
+  puzzleCellEls = []
+  for (let r = 0; r < size; r += 1) {
+    const rowClue = buildClueElement('nono-row-clue', puzzleRowClues[r])
+    puzzleRowClueEls.push(rowClue)
+    items.push(rowClue)
+    const rowCells: HTMLElement[] = []
+    for (let c = 0; c < size; c += 1) {
+      const cell = document.createElement('div')
+      cell.className = 'nono-cell'
+      cell.setAttribute('role', 'gridcell')
+      cell.dataset.r = String(r); cell.dataset.c = String(c)
+      if (r === 0) cell.classList.add('edge-t')
+      if (c === 0) cell.classList.add('edge-l')
+      if (r % 5 === 4 && r < size - 1) cell.classList.add('sep-r')
+      if (c % 5 === 4 && c < size - 1) cell.classList.add('sep-c')
+      rowCells.push(cell)
+      items.push(cell)
+    }
+    puzzleCellEls.push(rowCells)
+  }
+  nonoGrid.classList.remove('is-solved')
+  nonoGrid.replaceChildren(...items)
+  for (let r = 0; r < size; r += 1) refreshPuzzleLines(r, r)
+}
+
+function layoutPuzzle() {
+  const size = puzzleRowClues.length
+  if (puzzleGame.hidden || size === 0) return
+  const available = Math.max(240, nonoWrap.clientWidth)
+  const clueWidth = (font: number) => Math.max(...puzzleRowClues.map((clue) => clue.reduce((sum, value) => sum + String(value).length * font * 0.62, 0) + (clue.length - 1) * 4)) + 10
+  let cell = 16
+  for (let candidate = 36; candidate >= 16; candidate -= 1) {
+    const font = Math.max(9, Math.round(candidate * 0.52))
+    if (clueWidth(font) + candidate * size + 2 <= available) { cell = candidate; break }
+  }
+  const font = Math.max(9, Math.round(cell * 0.52))
+  const clueHeight = Math.max(...puzzleColClues.map((clue) => clue.length)) * font * 1.15 + 10
+  nonoGrid.style.setProperty('--n', String(size))
+  nonoGrid.style.setProperty('--cell', `${cell}px`)
+  nonoGrid.style.setProperty('--clue-font', `${font}px`)
+  nonoGrid.style.setProperty('--clue-w', `${Math.ceil(clueWidth(font))}px`)
+  nonoGrid.style.setProperty('--clue-h', `${Math.ceil(clueHeight)}px`)
+}
+
+function resetPuzzleBoard() {
+  puzzleCells = puzzleRowClues.map(() => puzzleColClues.map((): PuzzleCell => 0))
+  puzzleSolved = false
+  puzzlePaint = null
+  renderPuzzle()
+  layoutPuzzle()
+  updatePuzzleStatus()
+}
+
+function startPuzzle(level: PuzzleLevel) {
+  const { label, size } = PUZZLE_LEVELS[level]
+  const grid = makePuzzleGrid(size)
+  puzzleLevel = level
+  puzzleRowClues = grid.map(lineClue)
+  puzzleColClues = Array.from({ length: size }, (_, c) => lineClue(grid.map((row) => row[c])))
+  puzzleTarget = grid.flat().filter(Boolean).length
+  puzzleLevelLabel.textContent = `${label} · ${size} × ${size}`
+  setPuzzleMode(1)
+  puzzleMenu.hidden = true
+  puzzleGame.hidden = false
+  resetPuzzleBoard()
+}
+
+function showPuzzleMenu() {
+  puzzlePaint = null
+  puzzleGame.hidden = true
+  puzzleMenu.hidden = false
+}
+
+function openPuzzle() {
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
+  document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
+  learningDashboard.hidden = true
+  showPuzzleMenu()
+  document.querySelector<HTMLElement>('#puzzle-view')!.hidden = false
+}
+
+function puzzleCellFromPoint(x: number, y: number): { r: number; c: number } | null {
+  const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('.nono-cell')
+  return cell ? { r: Number(cell.dataset.r), c: Number(cell.dataset.c) } : null
+}
+
+function paintPuzzleCell(r: number, c: number) {
+  if (puzzlePaint === null || puzzleSolved) return
+  const current = puzzleCells[r][c]
+  // 지우는 중에는 지금 선택한 입력 방식으로 칠해진 칸만 지운다.
+  if (puzzlePaint === 0 ? current !== puzzleMode : current === puzzlePaint) return
+  puzzleCells[r][c] = puzzlePaint
+  const element = puzzleCellEls[r][c]
+  element.classList.toggle('is-filled', puzzlePaint === 1)
+  element.classList.toggle('is-marked', puzzlePaint === 2)
+  refreshPuzzleLines(r, c)
+  // 정답과 똑같은 그림이 아니어도 모든 가로·세로 숫자를 만족하면 완성으로 인정한다.
+  puzzleSolved = puzzleRowClues.every((clue, row) => sameClue(playerRowClue(row), clue)) && puzzleColClues.every((clue, col) => sameClue(playerColClue(col), clue))
+  nonoGrid.classList.toggle('is-solved', puzzleSolved)
+  updatePuzzleStatus()
+}
+
+nonoGrid.addEventListener('pointerdown', (event) => {
+  const target = puzzleCellFromPoint(event.clientX, event.clientY)
+  if (!target || puzzleSolved) return
+  event.preventDefault()
+  puzzlePaint = puzzleCells[target.r][target.c] === puzzleMode ? 0 : puzzleMode
+  try { nonoGrid.setPointerCapture(event.pointerId) } catch { /* 포인터 캡처를 못 해도 칠하기는 동작한다. */ }
+  paintPuzzleCell(target.r, target.c)
+})
+nonoGrid.addEventListener('pointermove', (event) => {
+  if (puzzlePaint === null) return
+  const target = puzzleCellFromPoint(event.clientX, event.clientY)
+  if (target) paintPuzzleCell(target.r, target.c)
+})
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) nonoGrid.addEventListener(type, () => { puzzlePaint = null })
+nonoGrid.addEventListener('contextmenu', (event) => event.preventDefault())
+puzzleModeFill.addEventListener('click', () => setPuzzleMode(1))
+puzzleModeMark.addEventListener('click', () => setPuzzleMode(2))
+document.querySelectorAll<HTMLButtonElement>('[data-puzzle-level]').forEach((button) => button.addEventListener('click', () => startPuzzle(button.dataset.puzzleLevel as PuzzleLevel)))
+document.querySelector<HTMLButtonElement>('#puzzle-reset')!.addEventListener('click', resetPuzzleBoard)
+document.querySelector<HTMLButtonElement>('#puzzle-new')!.addEventListener('click', () => startPuzzle(puzzleLevel))
+document.querySelector<HTMLButtonElement>('#puzzle-levels-back')!.addEventListener('click', showPuzzleMenu)
+window.addEventListener('resize', layoutPuzzle)
+
 async function initialize() {
   window.addEventListener('resize', fitWordToCard)
   let cachedWords: Word[] = []
