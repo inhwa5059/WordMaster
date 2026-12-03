@@ -341,6 +341,7 @@ const reviewSubtiles = document.querySelector<HTMLElement>('#review-subtiles')!
 const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
+let wordsById = new Map<number, Word>()
 let categories: string[] = []
 let wordsByCategory = new Map<string, Word[]>()
 let dataVersion = ''
@@ -1632,6 +1633,7 @@ async function initialize() {
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
+  wordsById = new Map(words.map((word) => [word.id, word]))
   const today = localDateKey()
   if (!gameState.attendanceDays.includes(today)) claimDailyMission('attendanceDays', 5)
   loadMarks()
