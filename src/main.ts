@@ -1,4 +1,5 @@
 import './style.css'
+import { buildHighlightPattern } from './highlight.ts'
 
 type Word = {
   id: number
@@ -1344,8 +1345,7 @@ function render() {
     item.className = 'example-item'
     const sentence = document.createElement('div')
     sentence.className = 'example-sentence'
-    const escapedWord = current.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const expression = new RegExp(`\\b(${escapedWord})\\b`, 'gi')
+    const expression = buildHighlightPattern(current.word)
     let previousIndex = 0
     for (const match of example.matchAll(expression)) {
       const index = match.index ?? 0
