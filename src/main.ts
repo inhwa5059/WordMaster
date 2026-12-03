@@ -32,7 +32,8 @@ const QUIZ_HISTORY_KEY = 'wordmaster.quiz-history.v1'
 const SETTINGS_KEY = 'wordmaster.settings.v1'
 const GAME_STATE_KEY = 'wordmaster.game-state.v1'
 const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
-const DINO_STAGE_IMAGES = { novice: `${import.meta.env.BASE_URL}img/level-novice.png`, apprentice: `${import.meta.env.BASE_URL}img/level-apprentice.png`, skilled: `${import.meta.env.BASE_URL}img/level-skilled.png`, master: `${import.meta.env.BASE_URL}img/level-master.png` }
+// 레벨별 공룡 이미지가 준비되면 각 값을 `${import.meta.env.BASE_URL}img/level-novice.png` 등으로 바꾸세요.
+const DINO_STAGE_IMAGES = { novice: BASE_DINO_IMAGE, apprentice: BASE_DINO_IMAGE, skilled: BASE_DINO_IMAGE, master: BASE_DINO_IMAGE }
 type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; quizCounts: Record<QuizMode, number> }
 const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10 } }
 type SpeechRecognitionLike = {
