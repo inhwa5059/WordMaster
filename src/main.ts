@@ -341,7 +341,6 @@ const reviewSubtiles = document.querySelector<HTMLElement>('#review-subtiles')!
 const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
-let wordsById = new Map<number, Word>()
 let categories: string[] = []
 let wordsByCategory = new Map<string, Word[]>()
 let dataVersion = ''
@@ -547,7 +546,6 @@ document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener
 document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]').forEach((select) => select.addEventListener('change', () => { settings.quizCounts[select.dataset.quizCount as QuizMode] = Number(select.value); saveSettings(); updateQuizLaunchLabels() }))
 document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as 'marks' | 'daily' | 'quiz' | 'all')))
-})
 
 function loadExampleTranslations(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) ?? '{}') as Record<string, string> } catch { return {} }
@@ -979,6 +977,7 @@ function startQuiz(mode: QuizMode) {
   quizComplete = false
   quizResultRecorded = false
   quizXpAwarded = false
+  listenAutoPlayedIndex = -1
   quizXpResult.textContent = ''
   document.querySelector<HTMLElement>('#quiz-grade')!.textContent = ''
   document.querySelector<HTMLElement>('#quiz-xp-detail')!.textContent = ''
@@ -1136,9 +1135,13 @@ function renderQuiz() {
       spelling.append(input)
     })
     quizOptionsEl.replaceChildren(spelling)
-    quizFeedback.textContent = quizSpellResponses[quizIndex]?.some((letter) => !letter) ? '빈칸의 철자를 입력하세요.' : '모두 입력했어요. 답을 확인해 보세요.'
+    const spellChecked = quizChecked[quizIndex]
+    const spellCorrect = quizSpellResponses[quizIndex]?.join('').toLowerCase() === (question.maskedIndices ?? []).map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
+    quizFeedback.textContent = spellChecked
+      ? spellCorrect ? '⭕ 정답이에요!' : `❌ 오답이에요. 정답은 ${question.answer.word} 입니다.`
+      : quizSpellResponses[quizIndex]?.some((letter) => !letter) ? '빈칸의 철자를 입력하세요.' : '모두 입력했어요. 답을 확인해 보세요.'
     quizNextButton.disabled = quizSpellResponses[quizIndex]?.some((letter) => !letter) ?? true
-    quizNextButton.textContent = quizIndex === total - 1 ? '채점하기' : '다음 문제'
+    quizNextButton.textContent = !spellChecked ? '정답 확인' : quizIndex === total - 1 ? '결과 보기' : '다음 문제'
     return
   }
   quizOptionsEl.replaceChildren(...question.options.map((option, optionIndex) => {
@@ -1479,7 +1482,11 @@ quizNextButton.addEventListener('click', () => {
   } else if (quizMode === 'speak') {
     if (quizAnswers[quizIndex] === null && (quizSpeechAttempts[quizIndex] ?? 0) < 3) return
   } else if (quizAnswers[quizIndex] === null) return
-  if (!quizChecked[quizIndex]) { quizChecked[quizIndex] = true; renderQuiz(); return }
+  if (!quizChecked[quizIndex]) {
+    quizChecked[quizIndex] = true
+    // 말하기 퀴즈는 이미 결과가 화면에 나와 있으므로 따로 확인 단계 없이 바로 넘어간다.
+    if (quizMode !== 'speak') { renderQuiz(); return }
+  }
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
   } else {
@@ -1633,7 +1640,6 @@ async function initialize() {
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
-  wordsById = new Map(words.map((word) => [word.id, word]))
   const today = localDateKey()
   if (!gameState.attendanceDays.includes(today)) claimDailyMission('attendanceDays', 5)
   loadMarks()
