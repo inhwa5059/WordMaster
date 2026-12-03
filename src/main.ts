@@ -1,8 +1,4 @@
 import './style.css'
-import { generateLocalStory } from './stories/story-generation-service'
-import type { StoryDifficulty, StoryGenerationRequest, StoryGenre, StoryLength, StoryWordInput, StoryUsedWord } from './stories/story-generation-service'
-import { loadStories, persistStories, toStoredStory } from './stories/story-storage'
-import type { StoredStory } from './stories/story-storage'
 
 type Word = {
   id: number
@@ -37,8 +33,8 @@ const SETTINGS_KEY = 'wordmaster.settings.v1'
 const GAME_STATE_KEY = 'wordmaster.game-state.v1'
 const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
 const DINO_STAGE_IMAGES = { novice: `${import.meta.env.BASE_URL}img/level-novice.png`, apprentice: `${import.meta.env.BASE_URL}img/level-apprentice.png`, skilled: `${import.meta.env.BASE_URL}img/level-skilled.png`, master: `${import.meta.env.BASE_URL}img/level-master.png` }
-type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; quizCounts: Record<QuizMode, number> }
-const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10 } }
+type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; quizCounts: Record<QuizMode, number> }
+const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10 } }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; maxAlternatives: number
   start(): void; abort(): void
@@ -90,7 +86,6 @@ app.innerHTML = `
     <section id="category-view" class="category-view" aria-labelledby="category-page-title" hidden>
       <div class="category-intro">
         <h1 id="category-page-title">오늘도 한 걸음씩!</h1>
-        <p class="subtitle">매일 단어 20개를 익혀 보아요.</p>
       </div>
       <section class="daily-goal" aria-label="오늘의 학습 목표">
         <div class="goal-heading"><h2>오늘의 학습 목표</h2><span id="goal-count">0 / 20개</span></div>
@@ -102,8 +97,12 @@ app.innerHTML = `
         <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">오늘의 단어 학습</span><small>오늘 공부할 날짜 확인</small></button>
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small>스마트 복습 또는 취약 단어</small></button>
-        <button class="home-tile tile-story" id="tile-story" type="button"><span class="tile-icon">✧</span><span class="tile-title">마법 이야기 만들기</span><small>단어 예문으로 이야기 만들기</small></button>
+        <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>짧은 퍼즐로 머리 풀기</small></button>
       </div>
+      <section id="puzzle-view" class="puzzle-view" aria-labelledby="puzzle-title" hidden>
+        <button id="puzzle-back" class="back-button" type="button">← 메인 메뉴</button>
+        <div class="puzzle-placeholder"><span class="puzzle-placeholder-icon" aria-hidden="true">◇</span><h2 id="puzzle-title">두뇌 퍼즐</h2><p>새로운 퍼즐 게임을 준비하고 있어요.</p><small>어떤 게임을 넣을지는 다음 단계에서 정할게요.</small></div>
+      </section>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
         <div class="dashboard-summary-grid">
@@ -120,8 +119,9 @@ app.innerHTML = `
         <section id="quiz-history" class="history-panel" hidden><h3>퀴즈 기록</h3><div id="recent-quiz-history" class="history-list"></div></section>
       </section>
       <section id="calendar-panel" class="calendar-panel" hidden aria-labelledby="calendar-title">
-        <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button><h2 id="calendar-title"></h2></div>
+        <div class="calendar-heading"><button id="calendar-back" class="back-button" type="button">← 메인 메뉴</button></div>
         <p class="calendar-caption">공부할 날짜를 선택하세요. 오늘은 분홍색, 학습을 마친 날은 파란색으로 표시돼요.</p>
+        <div class="calendar-month-nav"><button id="calendar-prev" type="button" aria-label="이전 달">‹</button><h2 id="calendar-title"></h2><button id="calendar-next" type="button" aria-label="다음 달">›</button></div>
         <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
         <div id="calendar-grid" class="calendar-grid" aria-label="학습 달력"></div>
       </section>
@@ -137,7 +137,6 @@ app.innerHTML = `
         <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
       </div>
       <div class="quiz-launcher" hidden>
-        <p class="eyebrow">랜덤으로 실력 확인하기</p>
         <div class="quiz-launch-buttons">
           <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 뜻 고르기</button>
           <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 고르기</button>
@@ -147,69 +146,9 @@ app.innerHTML = `
         </div>
       </div>
     </section>
-    <section id="story-view" class="story-view" aria-labelledby="story-page-title" hidden>
-      <div class="story-page-heading"><button id="story-home" class="back-button" type="button">← 메인 메뉴</button><h1 id="story-page-title">그냥 마법 이야기 만들기</h1></div>
-      <nav id="story-tabs" class="story-tabs" aria-label="마법 이야기 메뉴">
-        <button id="story-tab-create" class="story-tab is-active" type="button" aria-selected="true">이야기 만들기</button>
-        <button id="story-tab-list" class="story-tab" type="button" aria-selected="false">내 이야기 목록</button>
-      </nav>
-      <p id="story-provider-status" class="story-provider-status">인터넷이나 생성형 AI 없이 동작해요. 단어장 예문과 이야기 템플릿을 조합해 이야기를 만듭니다.</p>
-      <section id="story-create-panel" class="story-panel" aria-labelledby="story-create-title">
-        <h2 id="story-create-title">이야기 만들기</h2>
-        <p class="story-help">단어를 3개 이상 골라 주세요. 5~10개를 권장하며 최대 15개까지 선택할 수 있어요. 이 기능은 단어장 예문과 로컬 템플릿을 조합하며 생성형 AI를 사용하지 않습니다.</p>
-        <div class="story-word-picker">
-          <div class="story-word-browser">
-            <div class="story-filter-row">
-              <label class="story-search-label" for="story-word-search">단어 검색</label>
-              <input id="story-word-search" type="search" placeholder="영어 단어 또는 뜻 검색" autocomplete="off">
-              <label class="story-search-label" for="story-category-filter">분류</label>
-              <select id="story-category-filter" aria-label="단어 분류"><option value="all">전체 분류</option></select>
-            </div>
-            <div id="story-word-list" class="story-word-list" role="listbox" aria-label="이야기에 사용할 단어" aria-multiselectable="true"></div>
-            <button id="story-load-more" class="story-load-more" type="button" hidden>더 보기</button>
-          </div>
-          <aside class="story-selected-panel" aria-labelledby="story-selected-title">
-            <h3 id="story-selected-title">선택한 단어 <span id="story-selected-count">0 / 15</span></h3>
-            <div id="story-selected-words" class="story-selected-words"></div>
-            <p id="story-selection-hint" class="story-selection-hint">최소 3개, 최대 15개까지 선택할 수 있어요.</p>
-          </aside>
-        </div>
-        <div class="story-settings">
-          <label><span>장르</span><select id="story-genre"><option value="fantasy">판타지</option><option value="adventure" selected>모험</option><option value="mystery">미스터리</option><option value="daily">일상</option><option value="scifi">SF</option></select></label>
-          <label><span>난이도</span><select id="story-difficulty"><option value="easy" selected>쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select></label>
-          <label><span>이야기 길이</span><select id="story-length"><option value="short">짧게 · 80~120단어</option><option value="normal" selected>보통 · 150~250단어</option><option value="long">길게 · 300~450단어</option></select></label>
-          <label><span>이야기 언어</span><select id="story-language"><option value="en" selected>영어</option></select></label>
-        </div>
-        <button id="story-generate" class="story-primary-button" type="button">이야기 생성하기</button>
-        <p id="story-generation-status" class="story-generation-status" role="status" aria-live="polite"></p>
-        <button id="story-retry" class="story-retry-button" type="button" hidden>다시 시도</button>
-      </section>
-      <section id="story-list-panel" class="story-panel" aria-labelledby="story-list-title" hidden>
-        <div class="story-list-heading"><h2 id="story-list-title">내 이야기 목록</h2><input id="story-list-search" type="search" placeholder="제목 또는 사용 단어 검색" aria-label="이야기 검색"></div>
-        <p id="story-list-status" class="story-generation-status" role="status"></p>
-        <div id="story-list" class="story-list"></div>
-      </section>
-      <section id="story-reading-panel" class="story-panel story-reading-panel" aria-labelledby="story-reading-title" hidden>
-        <button id="story-reading-back" class="back-button" type="button">← 돌아가기</button>
-        <p id="story-reading-meta" class="story-reading-meta"></p>
-        <h2 id="story-reading-title" class="story-reading-title"></h2>
-        <article id="story-content" class="story-content"></article>
-        <section class="story-used-words" aria-labelledby="story-used-title"><h3 id="story-used-title">사용 단어</h3><div id="story-used-list"></div></section>
-        <div class="story-reading-actions"><button id="story-save" class="story-primary-button" type="button">이야기 저장</button><button id="story-regenerate" class="story-secondary-button" type="button">다시 생성</button></div>
-        <p id="story-save-status" class="story-generation-status" role="status" aria-live="polite"></p>
-      </section>
-    </section>
-    <dialog id="story-word-detail" class="story-word-detail" aria-labelledby="story-word-detail-title">
-      <button id="story-word-detail-close" class="dialog-close" type="button" aria-label="닫기">×</button>
-      <h2 id="story-word-detail-title"></h2>
-      <p id="story-word-detail-meaning" class="story-word-detail-meaning"></p>
-      <p id="story-word-detail-category" class="story-word-detail-category"></p>
-      <p id="story-word-detail-extra" class="story-word-detail-category"></p>
-      <div id="story-word-detail-examples" class="story-word-detail-examples"></div>
-      <button id="story-word-detail-speak" class="story-secondary-button" type="button">🔊 발음 듣기</button>
-    </dialog>
     <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
-      <h1 id="settings-title">설정</h1>
+        <h1 id="settings-title">설정</h1>
+        <section class="settings-group" aria-labelledby="appearance-settings-title"><h2 id="appearance-settings-title">화면</h2><label class="setting-row"><span><strong>다크 모드</strong><small>어두운 배경과 밝은 글씨를 사용해요.</small></span><input id="setting-dark-mode" type="checkbox" role="switch"></label></section>
       <section class="settings-group" aria-labelledby="study-settings-title"><h2 id="study-settings-title">단어 학습</h2>
         <label class="setting-row"><span><strong>단어 자동 재생</strong><small>학습을 시작하거나 다음 단어로 넘어갈 때 발음을 재생해요.</small></span><input id="setting-auto-play" type="checkbox" role="switch"></label>
         <label class="setting-row"><span><strong>예시 자동 보기</strong><small>단어 카드에서 예문을 자동으로 펼쳐요.</small></span><input id="setting-auto-examples" type="checkbox" role="switch"></label>
@@ -233,7 +172,6 @@ app.innerHTML = `
       <div class="intro">
         <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
         <h1 id="page-title">단어를 하나씩 익혀봐요</h1>
-        <p class="subtitle">석현아, 오늘의 단어 학습 파이팅~~</p>
       </div>
       <div class="progress-row">
         <span id="counter" class="counter">불러오는 중</span>
@@ -277,9 +215,9 @@ app.innerHTML = `
     <section id="quiz-view" class="quiz-view" aria-labelledby="quiz-title" hidden>
       <button id="quiz-home" class="back-button" type="button"><span aria-hidden="true">←</span> 메인 메뉴</button>
       <div id="quiz-play">
-        <p class="eyebrow">랜덤 객관식 퀴즈</p>
         <h1 id="quiz-title"></h1>
       <div class="quiz-progress"><span id="quiz-counter"></span><span id="quiz-total"></span></div>
+      <div id="quiz-answer-marks" class="quiz-answer-markers" aria-label="문제별 정답 여부"></div>
         <p id="quiz-instruction" class="quiz-instruction"></p>
         <div class="quiz-question-card"><p id="quiz-question" class="quiz-question"></p></div>
         <div id="quiz-options" class="quiz-options" role="group" aria-label="답 보기"></div>
@@ -289,8 +227,10 @@ app.innerHTML = `
       <div id="quiz-result" class="quiz-result" hidden>
         <h1>퀴즈 결과</h1>
         <p id="quiz-score" class="quiz-score"></p>
+        <p id="quiz-grade" class="quiz-grade"></p>
         <p id="quiz-result-message" class="quiz-result-message"></p>
         <p id="quiz-xp-result" class="quiz-xp-result" aria-live="polite"></p>
+        <p id="quiz-xp-detail" class="quiz-xp-detail"></p>
         <div id="quiz-review" class="quiz-review"></div>
         <div class="quiz-result-actions">
           <button id="quiz-retry" class="quiz-next" type="button">같은 유형 다시 풀기</button>
@@ -398,55 +338,9 @@ const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
 const cardContent = document.querySelector<HTMLElement>('.card-content')!
 const reviewSubtiles = document.querySelector<HTMLElement>('#review-subtiles')!
-const storyView = document.querySelector<HTMLElement>('#story-view')!
-const storyTabs = document.querySelector<HTMLElement>('#story-tabs')!
-const storyTabCreate = document.querySelector<HTMLButtonElement>('#story-tab-create')!
-const storyTabList = document.querySelector<HTMLButtonElement>('#story-tab-list')!
-const storyProviderStatus = document.querySelector<HTMLParagraphElement>('#story-provider-status')!
-const storyCreatePanel = document.querySelector<HTMLElement>('#story-create-panel')!
-const storyListPanel = document.querySelector<HTMLElement>('#story-list-panel')!
-const storyReadingPanel = document.querySelector<HTMLElement>('#story-reading-panel')!
-const storyWordSearch = document.querySelector<HTMLInputElement>('#story-word-search')!
-const storyCategoryFilter = document.querySelector<HTMLSelectElement>('#story-category-filter')!
-const storyWordList = document.querySelector<HTMLDivElement>('#story-word-list')!
-const storyLoadMore = document.querySelector<HTMLButtonElement>('#story-load-more')!
-const storySelectedCount = document.querySelector<HTMLElement>('#story-selected-count')!
-const storySelectedWords = document.querySelector<HTMLDivElement>('#story-selected-words')!
-const storySelectionHint = document.querySelector<HTMLParagraphElement>('#story-selection-hint')!
-const storyGenre = document.querySelector<HTMLSelectElement>('#story-genre')!
-const storyDifficulty = document.querySelector<HTMLSelectElement>('#story-difficulty')!
-const storyLength = document.querySelector<HTMLSelectElement>('#story-length')!
-const storyLanguage = document.querySelector<HTMLSelectElement>('#story-language')!
-const storyGenerateButton = document.querySelector<HTMLButtonElement>('#story-generate')!
-const storyGenerationStatus = document.querySelector<HTMLParagraphElement>('#story-generation-status')!
-const storyRetryButton = document.querySelector<HTMLButtonElement>('#story-retry')!
-const storyListSearch = document.querySelector<HTMLInputElement>('#story-list-search')!
-const storyList = document.querySelector<HTMLDivElement>('#story-list')!
-const storyListStatus = document.querySelector<HTMLParagraphElement>('#story-list-status')!
-const storyReadingMeta = document.querySelector<HTMLParagraphElement>('#story-reading-meta')!
-const storyReadingTitle = document.querySelector<HTMLHeadingElement>('#story-reading-title')!
-const storyContent = document.querySelector<HTMLElement>('#story-content')!
-const storyUsedList = document.querySelector<HTMLDivElement>('#story-used-list')!
-const storySaveButton = document.querySelector<HTMLButtonElement>('#story-save')!
-const storySaveStatus = document.querySelector<HTMLParagraphElement>('#story-save-status')!
-const storyWordDetail = document.querySelector<HTMLDialogElement>('#story-word-detail')!
-const storyWordDetailTitle = document.querySelector<HTMLHeadingElement>('#story-word-detail-title')!
-const storyWordDetailMeaning = document.querySelector<HTMLParagraphElement>('#story-word-detail-meaning')!
-const storyWordDetailCategory = document.querySelector<HTMLParagraphElement>('#story-word-detail-category')!
-const storyWordDetailExtra = document.querySelector<HTMLParagraphElement>('#story-word-detail-extra')!
-const storyWordDetailExamples = document.querySelector<HTMLDivElement>('#story-word-detail-examples')!
-const storyWordDetailSpeak = document.querySelector<HTMLButtonElement>('#story-word-detail-speak')!
 const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
-let wordsById = new Map<number, Word>()
-let savedStories = loadStories()
-let selectedStoryWordIds = new Set<number>()
-let storyWordLimit = 80
-let storyGenerating = false
-let currentStory: StoredStory | null = null
-let currentStoryReturn: 'create' | 'list' = 'create'
-let currentDetailWord: Word | null = null
 let categories: string[] = []
 let wordsByCategory = new Map<string, Word[]>()
 let dataVersion = ''
@@ -460,6 +354,7 @@ let scheduledReviewIds = new Set<number>()
 let quizMode: QuizMode | null = null
 let quizQuestions: QuizQuestion[] = []
 let quizAnswers: Array<number | null> = []
+let quizChecked: boolean[] = []
 let quizSpellResponses: string[][] = []
 let quizSpeechAttempts: number[] = []
 let quizSpeechRecognitions: string[] = []
@@ -471,10 +366,12 @@ let quizResultRecorded = false
 let quizXpAwarded = false
 let chooserMode: 'all' | 'review' | 'weak' = 'all'
 let selectedStudyDate = new Date()
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 let listenAutoPlayedIndex = -1
 let exampleTranslations = loadExampleTranslations()
 let settings = loadSettings()
 let gameState = loadGameState()
+document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'
 
 function loadSettings(): AppSettings {
   try {
@@ -482,9 +379,10 @@ function loadSettings(): AppSettings {
     return {
       autoPlayWord: typeof saved.autoPlayWord === 'boolean' ? saved.autoPlayWord : DEFAULT_SETTINGS.autoPlayWord,
       autoShowExamples: typeof saved.autoShowExamples === 'boolean' ? saved.autoShowExamples : DEFAULT_SETTINGS.autoShowExamples,
+      darkMode: typeof saved.darkMode === 'boolean' ? saved.darkMode : DEFAULT_SETTINGS.darkMode,
       quizCounts: Object.fromEntries((['ko', 'en', 'listen', 'speak', 'spell'] as QuizMode[]).map((mode) => {
         const value = saved.quizCounts?.[mode]
-        return [mode, Number.isInteger(value) && value! >= 5 && value! <= 30 ? value : DEFAULT_SETTINGS.quizCounts[mode]]
+        return [mode, Number.isInteger(value) && value! >= 10 && value! <= 30 ? value : DEFAULT_SETTINGS.quizCounts[mode]]
       })) as Record<QuizMode, number>,
     }
   } catch { return { ...DEFAULT_SETTINGS, quizCounts: { ...DEFAULT_SETTINGS.quizCounts } } }
@@ -587,11 +485,13 @@ function renderMissions() {
 }
 
 function renderSettings() {
+  document.querySelector<HTMLInputElement>('#setting-dark-mode')!.checked = settings.darkMode
+  document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'
   document.querySelector<HTMLInputElement>('#setting-auto-play')!.checked = settings.autoPlayWord
   document.querySelector<HTMLInputElement>('#setting-auto-examples')!.checked = settings.autoShowExamples
   for (const select of document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]')) {
     const mode = select.dataset.quizCount as QuizMode
-    select.replaceChildren(...[5, 10, 15, 20, 25, 30].map((count) => {
+    select.replaceChildren(...[10, 15, 20, 25, 30].map((count) => {
       const option = document.createElement('option')
       option.value = String(count); option.textContent = `${count}문제`; option.selected = settings.quizCounts[mode] === count
       return option
@@ -599,285 +499,7 @@ function renderSettings() {
   }
 }
 
-const storyGenreLabels: Record<StoryGenre, string> = { fantasy: '판타지', adventure: '모험', mystery: '미스터리', daily: '일상', scifi: 'SF' }
-const storyDifficultyLabels: Record<StoryDifficulty, string> = { easy: '쉬움', normal: '보통', hard: '어려움' }
-const storyLengthLabels: Record<StoryLength, string> = { short: '짧게', normal: '보통', long: '길게' }
-
-function setStoryModeNotice() {
-  storyProviderStatus.textContent = '오프라인 템플릿 생성 · 인터넷이나 생성형 AI 없이, 단어장 예문과 장르별 이야기 틀을 조합합니다.'
-}
-
-function populateStoryCategories() {
-  storyCategoryFilter.replaceChildren(new Option('전체 분류', 'all'))
-  categories.forEach((category) => storyCategoryFilter.add(new Option(`${category}번 분류`, category)))
-}
-
-function renderStoryWordList(resetLimit = true) {
-  if (resetLimit) storyWordLimit = 80
-  const query = storyWordSearch.value.trim().toLocaleLowerCase()
-  const category = storyCategoryFilter.value
-  const filtered = words.filter((word) => {
-    if (category !== 'all' && word.category?.trim() !== category) return false
-    return !query || word.word.toLocaleLowerCase().includes(query) || word.meaning.toLocaleLowerCase().includes(query)
-  })
-  const shown = filtered.slice(0, storyWordLimit)
-  if (!shown.length) {
-    const empty = document.createElement('p'); empty.className = 'story-empty'; empty.textContent = '검색 결과가 없어요.'
-    storyWordList.replaceChildren(empty)
-  } else {
-    storyWordList.replaceChildren(...shown.map((word) => {
-      const selected = selectedStoryWordIds.has(word.id)
-      const button = document.createElement('button')
-      button.className = `story-word-option${selected ? ' is-selected' : ''}`
-      button.type = 'button'; button.setAttribute('role', 'option'); button.setAttribute('aria-selected', String(selected))
-      button.disabled = !selected && selectedStoryWordIds.size >= 15
-      const name = document.createElement('strong'); name.textContent = word.word
-      const meaning = document.createElement('span'); meaning.textContent = word.meaning
-      const categoryLabel = document.createElement('small'); categoryLabel.textContent = word.category ? `${word.category}번` : ''
-      button.append(name, meaning, categoryLabel)
-      button.addEventListener('click', () => {
-        if (selectedStoryWordIds.has(word.id)) selectedStoryWordIds.delete(word.id)
-        else if (selectedStoryWordIds.size < 15) selectedStoryWordIds.add(word.id)
-        renderSelectedStoryWords(); renderStoryWordList(false)
-      })
-      return button
-    }))
-  }
-  storyLoadMore.hidden = filtered.length <= storyWordLimit
-  renderSelectedStoryWords()
-}
-
-function renderSelectedStoryWords() {
-  const selected = [...selectedStoryWordIds].map((id) => wordsById.get(id)).filter((word): word is Word => Boolean(word))
-  storySelectedCount.textContent = `${selected.length} / 15`
-  storySelectedWords.replaceChildren(...selected.map((word) => {
-    const row = document.createElement('div'); row.className = 'story-selected-word'
-    const label = document.createElement('span'); label.textContent = `${word.word} · ${word.meaning}`
-    const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', `${word.word} 선택 해제`)
-    remove.addEventListener('click', () => { selectedStoryWordIds.delete(word.id); renderSelectedStoryWords(); renderStoryWordList(false) })
-    row.append(label, remove)
-    return row
-  }))
-  storySelectionHint.textContent = selected.length < 3
-    ? `최소 ${3 - selected.length}개를 더 선택해 주세요. 5~10개가 권장돼요.`
-    : selected.length < 5 ? '이야기를 만들 수 있어요. 5~10개 선택을 권장해요.' : '선택한 단어를 이야기에서 사용해요.'
-  storyGenerateButton.disabled = storyGenerating || selected.length < 3
-}
-
-function showStoryTab(tab: 'create' | 'list') {
-  storyTabs.hidden = false
-  storyProviderStatus.hidden = tab !== 'create'
-  storyCreatePanel.hidden = tab !== 'create'
-  storyListPanel.hidden = tab !== 'list'
-  storyReadingPanel.hidden = true
-  storyTabCreate.classList.toggle('is-active', tab === 'create')
-  storyTabList.classList.toggle('is-active', tab === 'list')
-  storyTabCreate.setAttribute('aria-selected', String(tab === 'create'))
-  storyTabList.setAttribute('aria-selected', String(tab === 'list'))
-  if (tab === 'create') { setStoryModeNotice(); renderStoryWordList() }
-  else renderStoryList()
-}
-
-function showStoryPage() {
-  activeSpeechRecognition?.abort()
-  activeSpeechRecognition = null
-  categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
-  document.querySelector<HTMLElement>('#settings-view')!.hidden = true
-  storyView.hidden = false
-  document.querySelector<HTMLButtonElement>('#nav-home')!.classList.add('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-home')!.setAttribute('aria-current', 'page')
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.classList.remove('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.removeAttribute('aria-current')
-  populateStoryCategories()
-  showStoryTab('create')
-}
-
-function storyRequestFromForm(): StoryGenerationRequest {
-  const selected = [...selectedStoryWordIds].map((id) => wordsById.get(id)).filter((word): word is Word => Boolean(word))
-  if (selected.length < 3) throw new Error('이야기를 만들려면 단어를 최소 3개 선택해 주세요.')
-  if (selected.length > 15) throw new Error('단어는 최대 15개까지 선택할 수 있어요.')
-  const storyWords: StoryWordInput[] = selected.map((word) => ({
-    wordId: word.id,
-    word: word.word,
-    ...(word.meaning.trim() ? { meaning: word.meaning } : {}),
-    ...(word.examples?.length ? { examples: word.examples } : {}),
-  }))
-  return {
-    words: storyWords,
-    language: storyLanguage.value,
-    genre: storyGenre.value as StoryGenre,
-    difficulty: storyDifficulty.value as StoryDifficulty,
-    length: storyLength.value as StoryLength,
-  }
-}
-
-async function generateStory() {
-  if (storyGenerating) return
-  let request: StoryGenerationRequest
-  try { request = storyRequestFromForm() } catch (error) {
-    storyGenerationStatus.textContent = error instanceof Error ? error.message : '단어 선택을 확인해 주세요.'
-    storyRetryButton.hidden = false
-    return
-  }
-  storyGenerating = true
-  storyGenerateButton.disabled = true
-  storyRetryButton.hidden = true
-  storyGenerationStatus.className = 'story-generation-status is-loading'
-  storyGenerationStatus.textContent = '이야기를 만들고 있어요…'
-  try {
-    // Yield once so the loading message is painted before local template composition.
-    await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
-    const generated = generateLocalStory(request)
-    storyGenerationStatus.className = 'story-generation-status'
-    storyGenerationStatus.textContent = '로컬 템플릿 이야기예요. 저장하거나 다른 이야기로 다시 만들 수 있습니다.'
-    storyRetryButton.hidden = true
-    currentStory = toStoredStory(generated, {
-      genre: request.genre, difficulty: request.difficulty, length: request.length, language: request.language,
-      selectedWordIds: request.words.map((word) => word.wordId),
-    })
-    currentStoryReturn = 'create'
-    openStoryReader(currentStory, 'create')
-  } catch (error) {
-    storyGenerationStatus.className = 'story-generation-status is-error'
-    storyGenerationStatus.textContent = error instanceof Error ? error.message : '이야기를 만들지 못했어요. 다시 시도해 주세요.'
-    storyRetryButton.hidden = false
-  } finally {
-    storyGenerating = false
-    renderSelectedStoryWords()
-  }
-}
-
-function addHighlightedStoryContent(content: string, usedWords: StoryUsedWord[]) {
-  const wordIdsByForm = new Map<string, number>()
-  usedWords.forEach((item) => {
-    if (!item.included) return
-    wordIdsByForm.set(normalizeStoryToken(item.originalWord), item.wordId)
-    wordIdsByForm.set(normalizeStoryToken(item.usedForm), item.wordId)
-  })
-  const matcher = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g
-  let previous = 0
-  for (const match of content.matchAll(matcher)) {
-    const index = match.index ?? 0
-    storyContent.append(document.createTextNode(content.slice(previous, index)))
-    const token = match[0]
-    const wordId = wordIdsByForm.get(normalizeStoryToken(token))
-    if (wordId === undefined) storyContent.append(document.createTextNode(token))
-    else {
-      const button = document.createElement('button'); button.className = 'story-word-highlight'; button.type = 'button'; button.textContent = token
-      button.setAttribute('aria-label', `${token} 단어 정보 보기`)
-      button.addEventListener('click', () => showStoryWordDetail(wordId))
-      storyContent.append(button)
-    }
-    previous = index + token.length
-  }
-  storyContent.append(document.createTextNode(content.slice(previous)))
-}
-
-function normalizeStoryToken(value: string) {
-  return value.toLocaleLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]/g, '')
-}
-
-function openStoryReader(story: StoredStory, returnTo: 'create' | 'list') {
-  currentStory = story
-  currentStoryReturn = returnTo
-  storyTabs.hidden = true; storyProviderStatus.hidden = true
-  storyCreatePanel.hidden = true; storyListPanel.hidden = true; storyReadingPanel.hidden = false
-  storyReadingTitle.textContent = story.title
-  storyReadingMeta.textContent = `${storyGenreLabels[story.genre]} · ${storyDifficultyLabels[story.difficulty]} · ${storyLengthLabels[story.length]} · ${story.selectedWordIds.length}개 단어 · ${new Date(story.createdAt).toLocaleDateString('ko-KR')}`
-  storyContent.replaceChildren()
-  addHighlightedStoryContent(story.content, story.usedWords)
-  storyUsedList.replaceChildren(...story.usedWords.map((item) => {
-    const word = wordsById.get(item.wordId)
-    const button = document.createElement('button'); button.className = 'story-used-word'; button.type = 'button'
-    button.textContent = word ? `${item.originalWord} · ${word.meaning}` : item.originalWord
-    button.addEventListener('click', () => showStoryWordDetail(item.wordId))
-    return button
-  }))
-  storySaveStatus.textContent = ''
-  const isSaved = savedStories.some((item) => item.id === story.id)
-  storySaveButton.disabled = isSaved
-  storySaveButton.textContent = isSaved ? '저장됨' : '이야기 저장'
-}
-
-function showStoryWordDetail(wordId: number) {
-  const word = wordsById.get(wordId)
-  currentDetailWord = word ?? null
-  if (!word) {
-    storyWordDetailTitle.textContent = '단어 정보를 찾을 수 없어요.'
-    storyWordDetailMeaning.textContent = '현재 단어장에 등록되지 않은 단어입니다.'
-    storyWordDetailCategory.textContent = ''
-    storyWordDetailExtra.textContent = ''
-    storyWordDetailExamples.replaceChildren()
-    storyWordDetailSpeak.disabled = true
-    storyWordDetail.showModal()
-    return
-  }
-  storyWordDetailTitle.textContent = word.word
-  storyWordDetailMeaning.textContent = word.meaning
-  storyWordDetailCategory.textContent = word.category ? `${word.category}번 분류` : ''
-  const importanceText = word.importance === 1 ? '중요도 A · 중요' : word.importance === 2 ? '중요도 B · 보통' : word.importance === 3 ? '중요도 C · 낮음' : ''
-  storyWordDetailExtra.textContent = [importanceText, word.note?.trim()].filter(Boolean).join(' · ')
-  storyWordDetailExamples.replaceChildren(...(word.examples ?? []).map((example) => { const item = document.createElement('p'); item.textContent = example; return item }))
-  storyWordDetailSpeak.disabled = false
-  storyWordDetail.showModal()
-}
-
-function saveCurrentStory() {
-  if (!currentStory || savedStories.some((item) => item.id === currentStory?.id)) return
-  try {
-    savedStories = [currentStory, ...savedStories]
-    persistStories(savedStories)
-    storySaveButton.disabled = true; storySaveButton.textContent = '저장됨'
-    storySaveStatus.textContent = '내 이야기 목록에 저장했어요.'
-  } catch {
-    savedStories = savedStories.filter((item) => item.id !== currentStory?.id)
-    storySaveStatus.textContent = '브라우저 저장 공간에 이야기를 저장하지 못했어요.'
-  }
-}
-
-function renderStoryList() {
-  storyListStatus.textContent = ''
-  const query = storyListSearch.value.trim().toLocaleLowerCase()
-  const results = [...savedStories].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).filter((story) => {
-    if (!query) return true
-    const wordsText = story.usedWords.flatMap((item) => [item.originalWord, item.usedForm, wordsById.get(item.wordId)?.meaning ?? '']).join(' ').toLocaleLowerCase()
-    return story.title.toLocaleLowerCase().includes(query) || wordsText.includes(query)
-  })
-  if (!results.length) {
-    const empty = document.createElement('p'); empty.className = 'story-empty'; empty.textContent = savedStories.length ? '검색 결과가 없어요.' : '아직 저장한 이야기가 없어요.'
-    storyList.replaceChildren(empty)
-    return
-  }
-  storyList.replaceChildren(...results.map((story) => {
-    const card = document.createElement('article'); card.className = 'story-list-item'
-    const open = document.createElement('button'); open.className = 'story-list-open'; open.type = 'button'
-    const title = document.createElement('strong'); title.textContent = story.title
-    const meta = document.createElement('span'); meta.textContent = `${storyGenreLabels[story.genre]} · ${storyDifficultyLabels[story.difficulty]} · ${new Date(story.createdAt).toLocaleDateString('ko-KR')} · ${story.selectedWordIds.length}개 단어`
-    open.append(title, meta); open.addEventListener('click', () => openStoryReader(story, 'list'))
-    const remove = document.createElement('button'); remove.className = 'story-delete'; remove.type = 'button'; remove.textContent = '삭제'; remove.setAttribute('aria-label', `${story.title} 삭제`)
-    remove.addEventListener('click', () => {
-      if (!window.confirm(`“${story.title}” 이야기를 삭제할까요?`)) return
-      const next = savedStories.filter((item) => item.id !== story.id)
-      try { persistStories(next); savedStories = next; renderStoryList() } catch { storyListStatus.textContent = '이야기를 삭제하지 못했어요.' }
-    })
-    card.append(open, remove)
-    return card
-  }))
-}
-
-function regenerateCurrentStory() {
-  if (!currentStory) return
-  selectedStoryWordIds = new Set(currentStory.selectedWordIds)
-  storyGenre.value = currentStory.genre; storyDifficulty.value = currentStory.difficulty
-  storyLanguage.value = currentStory.language
-  storyLength.value = currentStory.length
-  storyGenerationStatus.textContent = ''
-  showStoryTab('create')
-  generateStory()
-}
-
 function showSettings() {
-  storyView.hidden = true
   categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = false
   document.querySelector<HTMLButtonElement>('#nav-home')!.classList.remove('is-active')
@@ -897,7 +519,7 @@ function showHome() {
 }
 
 function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
-  const labels = { marks: '단어 학습 데이터(어려움/좋음/완벽 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력, 경험치와 저장된 이야기' }
+  const labels = { marks: '단어 학습 데이터(어려움/좋음/완벽 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력과 경험치' }
   if (!window.confirm(`${labels[kind]}을(를) 초기화할까요? 이 작업은 되돌릴 수 없습니다.`)) return
   try {
     if (kind === 'marks' || kind === 'all') { localStorage.removeItem(MARKS_KEY); marks.clear(); scheduledReviewIds.clear() }
@@ -909,8 +531,7 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
     if (kind === 'all') {
       gameState = { totalXp: 0, attendanceDays: [], wordMissionDays: [], quizMissionDays: [], quizAnswersByDay: {} }
       localStorage.removeItem(GAME_STATE_KEY)
-      savedStories = []
-      persistStories(savedStories)
+      localStorage.removeItem('wordmaster.stories.v1')
     }
   } catch { statusEl.textContent = '일부 데이터를 초기화하지 못했습니다.' }
   renderDailyGoal(); renderDashboard(); renderCategories(); render()
@@ -920,26 +541,11 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
 
 document.querySelector<HTMLButtonElement>('#nav-home')!.addEventListener('click', showHome)
 document.querySelector<HTMLButtonElement>('#nav-settings')!.addEventListener('click', showSettings)
+document.querySelector<HTMLInputElement>('#setting-dark-mode')!.addEventListener('change', (event) => { settings.darkMode = (event.currentTarget as HTMLInputElement).checked; document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener('change', (event) => { settings.autoPlayWord = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]').forEach((select) => select.addEventListener('change', () => { settings.quizCounts[select.dataset.quizCount as QuizMode] = Number(select.value); saveSettings(); updateQuizLaunchLabels() }))
 document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as 'marks' | 'daily' | 'quiz' | 'all')))
-storyTabCreate.addEventListener('click', () => showStoryTab('create'))
-storyTabList.addEventListener('click', () => showStoryTab('list'))
-storyWordSearch.addEventListener('input', () => renderStoryWordList())
-storyCategoryFilter.addEventListener('change', () => renderStoryWordList())
-storyLoadMore.addEventListener('click', () => { storyWordLimit += 80; renderStoryWordList(false) })
-storyGenerateButton.addEventListener('click', () => { void generateStory() })
-storyRetryButton.addEventListener('click', () => { void generateStory() })
-storyListSearch.addEventListener('input', renderStoryList)
-storySaveButton.addEventListener('click', saveCurrentStory)
-document.querySelector<HTMLButtonElement>('#story-regenerate')!.addEventListener('click', regenerateCurrentStory)
-document.querySelector<HTMLButtonElement>('#story-reading-back')!.addEventListener('click', () => showStoryTab(currentStoryReturn))
-document.querySelector<HTMLButtonElement>('#story-home')!.addEventListener('click', returnToMenu)
-document.querySelector<HTMLButtonElement>('#story-word-detail-close')!.addEventListener('click', () => storyWordDetail.close())
-storyWordDetail.addEventListener('click', (event) => { if (event.target === storyWordDetail) storyWordDetail.close() })
-storyWordDetailSpeak.addEventListener('click', () => {
-  if (currentDetailWord) speakWord(currentDetailWord)
 })
 
 function loadExampleTranslations(): Record<string, string> {
@@ -951,7 +557,11 @@ function localDateKey(date = new Date()): string {
 }
 
 function dailyStudyCount(): number {
-  try { return Number(localStorage.getItem(`wordmaster.daily.${localDateKey()}`) ?? 0) || 0 } catch { return 0 }
+  return dailyCountForDate(localDateKey())
+}
+
+function dailyCountForDate(dateKey: string): number {
+  try { return Number(localStorage.getItem(`wordmaster.daily.${dateKey}`) ?? 0) || 0 } catch { return 0 }
 }
 
 function readDailyCounts(): Array<{ date: string; count: number }> {
@@ -1111,24 +721,29 @@ function updateCompletedDay(category: string) {
 }
 
 function renderCalendar() {
-  const now = new Date()
-  calendarTitle.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월`
-  const firstWeekday = new Date(now.getFullYear(), now.getMonth(), 1).getDay()
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const today = new Date()
+  const year = calendarMonth.getFullYear(); const month = calendarMonth.getMonth()
+  calendarTitle.textContent = calendarMonth.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long' })
+  const nextMonth = document.querySelector<HTMLButtonElement>('#calendar-next')!
+  nextMonth.disabled = year === today.getFullYear() && month >= today.getMonth()
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
   const cells: HTMLElement[] = Array.from({ length: firstWeekday }, () => {
     const blank = document.createElement('span'); blank.className = 'calendar-blank'; blank.setAttribute('aria-hidden', 'true'); return blank
   })
   for (let day = 1; day <= daysInMonth; day += 1) {
-    const date = new Date(now.getFullYear(), now.getMonth(), day)
+    const date = new Date(year, month, day)
     const section = sectionForDate(date)
     const dateKey = localDateKey(date)
-    const isToday = day === now.getDate()
+    const isToday = dateKey === localDateKey(today)
+    const isFuture = date > new Date(today.getFullYear(), today.getMonth(), today.getDate())
     const isComplete = completedDays().has(dateKey)
+    const count = dailyCountForDate(dateKey)
     const button = document.createElement('button')
-    button.type = 'button'; button.className = `calendar-day${isComplete ? ' is-complete' : ''}${isToday ? ' is-today' : ''}`
+    button.type = 'button'; button.disabled = isFuture; button.className = `calendar-day${isComplete ? ' is-complete' : count > 0 ? ' is-partial' : ''}${isToday ? ' is-today' : ''}`
     button.classList.add(date.getDay() === 0 ? 'is-sunday' : date.getDay() === 6 ? 'is-saturday' : 'weekday')
-    button.setAttribute('aria-label', `${now.getMonth() + 1}월 ${day}일${isToday ? ', 오늘' : ''}${isComplete ? ', 학습 완료' : ''}`)
-    button.innerHTML = `<span class="calendar-date">${day}</span>${isComplete ? '<span class="calendar-check" aria-hidden="true">✓</span>' : ''}`
+    button.setAttribute('aria-label', `${month + 1}월 ${day}일${isToday ? ', 오늘' : ''}${count ? `, ${count}개 학습` : ''}${isComplete ? ', 학습 완료' : ''}`)
+    button.innerHTML = `<span class="calendar-date">${day}</span>${count ? `<small>${isComplete ? '✓' : '•'}</small>` : ''}`
     button.addEventListener('click', () => startCategory(section, date))
     cells.push(button)
   }
@@ -1346,14 +961,15 @@ function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
 function startQuiz(mode: QuizMode) {
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
-  const questionCount = settings.quizCounts[mode]
-  if (words.length < questionCount) {
-    statusEl.textContent = `퀴즈를 만들 단어가 ${questionCount}개보다 적습니다.`
+  if (words.length < 10) {
+    statusEl.textContent = '퀴즈를 시작하려면 출제 가능한 단어가 10개 이상 필요해요.'
     return
   }
+  const questionCount = Math.min(settings.quizCounts[mode], words.length)
   quizMode = mode
-  quizQuestions = makeQuizQuestions(mode)
+  quizQuestions = makeQuizQuestions(mode).slice(0, questionCount)
   quizAnswers = Array(quizQuestions.length).fill(null)
+  quizChecked = Array(quizQuestions.length).fill(false)
   quizSpellResponses = quizQuestions.map((question) => (question.maskedIndices ?? []).map(() => ''))
   quizSpeechAttempts = quizQuestions.map(() => 0)
   quizSpeechRecognitions = quizQuestions.map(() => '')
@@ -1363,6 +979,8 @@ function startQuiz(mode: QuizMode) {
   quizResultRecorded = false
   quizXpAwarded = false
   quizXpResult.textContent = ''
+  document.querySelector<HTMLElement>('#quiz-grade')!.textContent = ''
+  document.querySelector<HTMLElement>('#quiz-xp-detail')!.textContent = ''
   categoryView.hidden = true
   studyView.hidden = true
   quizView.hidden = false
@@ -1380,16 +998,24 @@ function renderQuiz() {
     const correctCount = quizQuestions.reduce((count, question, index) => count + Number(mode === 'spell'
       ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
       : quizAnswers[index] === question.answer.id), 0)
+    const score = Math.round(correctCount / quizQuestions.length * 100)
+    const grade = score === 100 ? 'S' : score >= 90 ? 'A' : score >= 80 ? 'B' : score >= 70 ? 'C' : 'Fail'
     quizScore.textContent = `${correctCount} / ${quizQuestions.length}`
+    document.querySelector<HTMLElement>('#quiz-grade')!.textContent = `${grade} 등급`
     if (!quizXpAwarded) {
-      const earnedXp = quizQuestions.reduce((total, question, index) => {
+      const baseXp = quizQuestions.reduce((total, question, index) => {
         const correct = mode === 'spell'
           ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
           : quizAnswers[index] === question.answer.id
         return total + (correct ? (mode === 'spell' ? 3 : 1) : -1)
       }, 0)
-      const appliedXp = awardXp(earnedXp)
-      quizXpResult.textContent = `이번 퀴즈 경험치: ${appliedXp > 0 ? '+' : ''}${appliedXp} XP`
+      const bonusRate = grade === 'S' ? 1 : grade === 'A' ? 0.5 : 0
+      const gradeBonus = Math.floor(Math.max(0, baseXp) * bonusRate)
+      const xpBefore = gameState.totalXp
+      awardXp(baseXp + gradeBonus)
+      const appliedXp = gameState.totalXp - xpBefore
+      quizXpResult.textContent = appliedXp > 0 ? `경험치 +${appliedXp} XP 획득` : appliedXp < 0 ? `경험치 ${appliedXp} XP` : '경험치 변동 없음 · 0 XP'
+      document.querySelector<HTMLElement>('#quiz-xp-detail')!.textContent = `기본 XP ${baseXp > 0 ? `+${baseXp}` : baseXp} · ${grade} 등급 보너스 ${gradeBonus > 0 ? `+${gradeBonus}` : gradeBonus} XP`
       quizXpAwarded = true
       const today = localDateKey()
       gameState.quizAnswersByDay[today] = (gameState.quizAnswersByDay[today] ?? 0) + quizQuestions.length
@@ -1446,6 +1072,11 @@ function renderQuiz() {
   const total = quizQuestions.length
   quizCounter.textContent = `${String(quizIndex + 1).padStart(2, '0')} / ${total}`
   quizTotal.textContent = `총 ${total}문제`
+  document.querySelector<HTMLElement>('#quiz-answer-marks')!.replaceChildren(...quizQuestions.map((item, index) => {
+    const checked = quizChecked[index]
+    const correct = mode === 'spell' ? quizSpellResponses[index]?.join('').toLowerCase() === item.maskedIndices?.map((letterIndex) => item.answer.word[letterIndex]).join('').toLowerCase() : quizAnswers[index] === item.answer.id
+    const mark = document.createElement('span'); mark.className = `quiz-answer-mark${checked ? correct ? ' is-correct' : ' is-wrong' : ''}`; mark.textContent = checked ? correct ? '○' : '×' : '·'; mark.setAttribute('aria-label', `${index + 1}번 ${checked ? correct ? '정답' : '오답' : '미채점'}`); return mark
+  }))
   quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : mode === 'speak' ? '화면에 나온 영어 단어를 마이크에 대고 말하세요. 최대 세 번 시도할 수 있어요.' : '뜻을 보고 가려진 철자를 채우세요.'
   quizQuestionEl.textContent = mode === 'ko' || mode === 'speak' ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
   quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen' || mode === 'speak')
@@ -1483,7 +1114,7 @@ function renderQuiz() {
     ;[...question.answer.word].forEach((char, position) => {
       const hiddenIndex = hiddenPositions.get(position)
       if (hiddenIndex === undefined) { const visible = document.createElement('span'); visible.textContent = char; spelling.append(visible); return }
-      const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = quizSpellResponses[quizIndex]?.[hiddenIndex] ?? ''
+      const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = quizSpellResponses[quizIndex]?.[hiddenIndex] ?? ''; input.disabled = quizChecked[quizIndex]
       input.addEventListener('input', () => {
         input.value = input.value.slice(-1).toLowerCase()
         quizSpellResponses[quizIndex][hiddenIndex] = input.value
@@ -1514,20 +1145,23 @@ function renderQuiz() {
     button.className = `quiz-option${selectedId === option.id ? ' is-selected' : ''}`
     button.type = 'button'
     button.setAttribute('aria-pressed', String(selectedId === option.id))
+    button.disabled = quizChecked[quizIndex]
     button.innerHTML = `<span class="quiz-option-number">${String.fromCharCode(65 + optionIndex)}</span>`
     const label = document.createElement('span')
     label.className = 'quiz-option-label'
     label.textContent = mode === 'ko' || mode === 'listen' ? option.meaning : option.word
     button.append(label)
     button.addEventListener('click', () => {
+      if (quizChecked[quizIndex]) return
       quizAnswers[quizIndex] = option.id
       renderQuiz()
     })
     return button
   }))
-  quizFeedback.textContent = selectedId === null ? '보기를 선택하세요.' : '답을 골랐어요. 다음 문제로 넘어가세요.'
+  const checked = quizChecked[quizIndex]
+  quizFeedback.textContent = !checked ? selectedId === null ? '보기를 선택하세요.' : '답을 골랐어요. 정답 확인을 눌러 채점하세요.' : selectedId === question.answer.id ? '⭕ 정답이에요!' : `❌ 오답이에요. 정답은 ${mode === 'ko' || mode === 'listen' ? question.answer.meaning : question.answer.word} 입니다.`
   quizNextButton.disabled = selectedId === null
-  quizNextButton.textContent = quizIndex === quizQuestions.length - 1 ? '채점하기' : '다음 문제'
+  quizNextButton.textContent = !checked ? '정답 확인' : quizIndex === quizQuestions.length - 1 ? '결과 보기' : '다음 문제'
 }
 
 function normalizeSpokenWord(value: string) {
@@ -1595,7 +1229,7 @@ function startSpeechAttempt(questionIndex: number) {
 function returnToMenu() {
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
-  storyView.hidden = true
+  document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
   reviewSubtiles.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = true
   quizView.hidden = true
@@ -1798,10 +1432,13 @@ document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true
 })
 document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('click', showReviewSubtiles)
+document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', () => { document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true; document.querySelector<HTMLElement>('.category-intro')!.hidden = true; document.querySelector<HTMLElement>('#puzzle-view')!.hidden = false })
+document.querySelector<HTMLButtonElement>('#puzzle-back')!.addEventListener('click', returnToMenu)
 document.querySelector<HTMLButtonElement>('#tile-smart-review')!.addEventListener('click', () => showCategoryPicker('review', '스마트 복습할 섹션'))
 document.querySelector<HTMLButtonElement>('#tile-weak-review')!.addEventListener('click', () => showCategoryPicker('weak', '취약 단어가 있는 섹션'))
-document.querySelector<HTMLButtonElement>('#tile-story')!.addEventListener('click', showStoryPage)
 document.querySelector<HTMLButtonElement>('#calendar-back')!.addEventListener('click', returnToMenu)
+document.querySelector<HTMLButtonElement>('#calendar-prev')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar() })
+document.querySelector<HTMLButtonElement>('#calendar-next')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); renderCalendar() })
 document.querySelector<HTMLButtonElement>('#subview-back')!.addEventListener('click', returnToMenu)
 function showReviewSubtiles() {
   calendarPanel.hidden = true; categoryPicker.hidden = true; quizLauncher.hidden = true
@@ -1841,6 +1478,7 @@ quizNextButton.addEventListener('click', () => {
   } else if (quizMode === 'speak') {
     if (quizAnswers[quizIndex] === null && (quizSpeechAttempts[quizIndex] ?? 0) < 3) return
   } else if (quizAnswers[quizIndex] === null) return
+  if (!quizChecked[quizIndex]) { quizChecked[quizIndex] = true; renderQuiz(); return }
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
   } else {
@@ -1994,14 +1632,11 @@ async function initialize() {
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
-  wordsById = new Map(words.map((word) => [word.id, word]))
   const today = localDateKey()
   if (!gameState.attendanceDays.includes(today)) claimDailyMission('attendanceDays', 5)
   loadMarks()
   categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
   wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
-  populateStoryCategories()
-  setStoryModeNotice()
   // Always start at the category chooser; a selected category is a temporary study view.
   currentCategory = null
   currentIndex = 0
@@ -2009,7 +1644,6 @@ async function initialize() {
   const splash = document.querySelector<HTMLElement>('#opening')
   if (splash) window.setTimeout(() => splash.classList.add('opening-done'), 1300)
   renderDailyGoal()
-  renderStoryList()
   renderMissions()
   renderGameProfile()
   renderDashboard()
