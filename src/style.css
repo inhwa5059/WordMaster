@@ -485,3 +485,11 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .nono-cell.sep-c { border-right-color: #6b8472; }
 :root[data-theme="dark"] .nono-cell.is-filled { background: var(--green); }
 :root[data-theme="dark"] .puzzle-menu h2, :root[data-theme="dark"] .puzzle-toolbar { color: #e2e9e3; }
+
+/* 사자성어 · 한자 퀴즈 */
+.tile-idiom .tile-icon { background: #f3ecfa; color: #7b5ca6; font-weight: 700; }
+.tile-hanja .tile-icon { background: #e8f4f3; color: #3f8a86; font-weight: 700; }
+.quiz-question.is-hanja-prompt { font-size: clamp(34px, 11vw, 52px); letter-spacing: .06em; }
+.quiz-question-sub { margin: 4px 0 0; color: var(--muted); font-size: clamp(15px, 4.2vw, 18px); font-weight: 600; }
+:root[data-theme="dark"] .tile-idiom .tile-icon { background: #2d2638; color: #c9b0ee; }
+:root[data-theme="dark"] .tile-hanja .tile-icon { background: #1f3433; color: #8fd0cb; }
