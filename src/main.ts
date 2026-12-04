@@ -103,8 +103,8 @@ app.innerHTML = `
         <div id="puzzle-menu" class="puzzle-menu">
           <h2 id="puzzle-title">네모네모로직</h2>
           <div class="puzzle-levels">
-            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>8 × 8</small></button>
-            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>12 × 12</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>5 × 5</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>10 × 10</small></button>
             <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15</small></button>
           </div>
         </div>
