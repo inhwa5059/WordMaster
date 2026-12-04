@@ -1628,8 +1628,8 @@ speakButton.addEventListener('click', () => {
 type PuzzleLevel = 'easy' | 'medium' | 'hard'
 type PuzzleCell = 0 | 1 | 2 // 0: 빈칸, 1: 칠함, 2: X 표시
 const PUZZLE_LEVELS: Record<PuzzleLevel, { label: string; size: number }> = {
-  easy: { label: '쉬움', size: 8 },
-  medium: { label: '중간', size: 12 },
+  easy: { label: '쉬움', size: 5 },
+  medium: { label: '중간', size: 10 },
   hard: { label: '어려움', size: 15 },
 }
 const PUZZLE_FILL_RATIO = 0.6
