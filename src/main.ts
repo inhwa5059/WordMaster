@@ -8,6 +8,9 @@ type Word = {
   meaning: string
   importance?: number
   examples?: string[]
+  exampleMeanings?: string[] // examples 와 같은 순서의 한국어 해석
+  pos?: string // 품사 (word_basic.xlsx 의 Class)
+  book?: string
   category?: string
   level?: number
   note?: string
@@ -30,7 +33,8 @@ type QuizHistoryEntry = { id: string; mode: QuizMode; completedAt: string; score
 type GameState = { totalXp: number; attendanceDays: string[]; wordMissionDays: string[]; quizMissionDays: string[]; quizAnswersByDay: Record<string, number> }
 
 const STORAGE_KEY = 'wordmaster.flashcards.v1'
-const WORD_CACHE_KEY = 'wordmaster.words.v1'
+// word_basic.json 으로 데이터 소스를 바꾸면서 키를 올렸다 (이전 prototype 샘플 단어가 오프라인 대체 데이터로 쓰이지 않도록)
+const WORD_CACHE_KEY = 'wordmaster.words.basic.v1'
 const MARKS_KEY = 'wordmaster.learning-marks.v1'
 const COMPLETED_DAYS_KEY = 'wordmaster.completed-days.v1'
 const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
@@ -817,7 +821,7 @@ function saveWordCache() {
   try {
     localStorage.setItem(WORD_CACHE_KEY, JSON.stringify({ version: dataVersion, words } satisfies CachedWords))
   } catch {
-    // The app can still use the published words.json if the browser cache is full.
+    // The app can still use the published word_basic.json if the browser cache is full.
   }
 }
 
@@ -1875,22 +1879,12 @@ async function initialize() {
         cachedVersion = parsed.version ?? cachedVersion
       }
     }
-    if (cachedWords.length === 0) {
-      const legacy = localStorage.getItem(STORAGE_KEY)
-      if (legacy) {
-        const parsed = JSON.parse(legacy) as SavedState
-        if (Array.isArray(parsed.words) && parsed.words.length > 0) {
-          cachedWords = parsed.words
-          cachedVersion = parsed.version ?? cachedVersion
-        }
-      }
-    }
   } catch {
     // Use the published word data if saved browser data is unavailable or invalid.
   }
 
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}words.json`, { cache: 'no-cache' })
+    const response = await fetch(`${import.meta.env.BASE_URL}word_basic.json`, { cache: 'no-cache' })
     if (!response.ok) throw new Error('단어 데이터를 불러오지 못했습니다.')
     const data = (await response.json()) as WordData
     if (!Array.isArray(data.words) || data.words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
