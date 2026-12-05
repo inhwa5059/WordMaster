@@ -282,10 +282,10 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
 .mark-button small { color: #90978e; font-size: 8px; font-weight: 400; white-space: nowrap; }
 .mark-hard .mark-symbol { color: #bd7d29; }
 .mark-good .mark-symbol { color: #4a8a64; }
-.mark-perfect .mark-symbol { color: #a276bd; }
+.mark-easy .mark-symbol { color: #a276bd; }
 .mark-hard:hover { border-color: #e5c999; }
 .mark-good:hover { border-color: #b8d8c2; }
-.mark-perfect:hover { border-color: #d1bddf; }
+.mark-easy:hover { border-color: #d1bddf; }
 .empty-state { margin: 32px 0; padding: 38px 20px; border: 1px solid #e6eae2; border-radius: 18px; background: rgba(255,255,255,.68); text-align: center; }
 .empty-state[hidden] { display: none; }
 .empty-symbol { color: #87a68b; font-size: 23px; }
@@ -520,10 +520,6 @@ body { font-size: 16px; }
 .quiz-question-card.has-speak { position: relative; padding-right: 66px; }
 .quiz-speak-button { position: absolute; top: 50%; right: 12px; width: 44px; height: 44px; transform: translateY(-50%); display: grid; place-items: center; border: 1px solid #ccddcc; border-radius: 50%; background: #edf5eb; font-size: 20px; cursor: pointer; }
 .quiz-speak-button:active { background: #dcebd8; }
-.quiz-option.is-correct,.quiz-option.is-correct:disabled { border-color: #4f9a5e; background: #e4f4e6; color: #24593a; }
-.quiz-option.is-wrong,.quiz-option.is-wrong:disabled { border-color: #3d82d6; background: #e5f0fd; color: #1d5ba8; box-shadow: 0 0 0 2px rgba(61,130,214,.14); }
-.quiz-option.is-wrong .quiz-option-number { background: #c9e0fa; color: #1d5ba8; }
-.quiz-option.is-correct .quiz-option-number { background: #c7e8cc; color: #24593a; }
 .quiz-word-card { margin: 4px 0 12px; padding: 16px 18px 12px; border: 1px solid #e5e9df; border-radius: 20px; background: linear-gradient(145deg, #f4f8f1 0%, #fff 100%); box-shadow: 0 10px 30px rgba(47,67,46,.07); animation: appear .2s ease-out; }
 .quiz-word-card[hidden] { display: none; }
 .qwc-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -544,12 +540,39 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .quiz-launch-message { background: #3a2624; color: #f1a79f; }
 :root[data-theme="dark"] .back-meta,:root[data-theme="dark"] .qwc-foot { color: #93a095; }
 :root[data-theme="dark"] .quiz-speak-button,:root[data-theme="dark"] .qwc-speak { border-color: #344239; background: #2a3b2e; }
-:root[data-theme="dark"] .quiz-option.is-correct,:root[data-theme="dark"] .quiz-option.is-correct:disabled { border-color: #4f9a5e; background: #1f3a27; color: #bfe6c6; }
-:root[data-theme="dark"] .quiz-option.is-wrong,:root[data-theme="dark"] .quiz-option.is-wrong:disabled { border-color: #4777a9; background: #20374d; color: #9bc9f6; }
-:root[data-theme="dark"] .quiz-option.is-correct .quiz-option-number { background: #2c5a37; color: #d8f1dc; }
-:root[data-theme="dark"] .quiz-option.is-wrong .quiz-option-number { background: #2b4d70; color: #cfe5fb; }
 :root[data-theme="dark"] .quiz-word-card { border-color: #344239; background: #1b251f; }
 :root[data-theme="dark"] .qwc-word { color: #e8f1ea; }
 :root[data-theme="dark"] .qwc-meaning { color: #8fd0a0; }
 :root[data-theme="dark"] .qwc-examples { border-color: #344239; color: #cdd7cf; }
 :root[data-theme="dark"] .qwc-ko { color: #93a095; }
+
+/* ---- 퀴즈 타일: 높이 절반, 문제 수는 제목 오른쪽 ---- */
+.quiz-launch-buttons { grid-template-columns: 1fr; gap: 8px; }
+.quiz-launch-button { min-height: 54px; padding: 8px 16px; display: flex; align-items: center; gap: 12px; font-size: 18px; text-align: left; }
+.quiz-launch-button:last-child:nth-child(odd) { grid-column: auto; width: 100%; }
+.quiz-launch-button .qlb-icon { width: 26px; margin: 0; flex: 0 0 26px; text-align: center; color: #6d9a74; font-size: 20px; }
+.quiz-launch-button .qlb-title { flex: 1; min-width: 0; }
+.quiz-launch-button small { display: block; margin: 0 0 0 auto; flex: 0 0 auto; color: #7d877d; font-size: 14px; font-weight: 500; }
+.qlb-badge { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #fde9e6; color: #b3402f; font-size: 11px; font-style: normal; font-weight: 700; vertical-align: 2px; }
+.quiz-question.is-cloze-prompt { font-size: clamp(19px, 5.4vw, 24px); font-weight: 600; line-height: 1.55; }
+:root[data-theme="dark"] .qlb-badge { background: #3a2624; color: #f1a79f; }
+
+/* ---- 네모네모로직 타이머 · 랭킹 ---- */
+.puzzle-timer { padding: 4px 10px; border-radius: 999px; background: #eef3ea; color: var(--green-dark); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.puzzle-ranking-open { width: 100%; min-height: 46px; margin-top: 14px; border: 1px solid #d5ded1; border-radius: 13px; background: #fff; color: #56705b; font-size: 14px; font-weight: 700; cursor: pointer; }
+.puzzle-ranking h2 { margin: 6px 0 12px; font-size: 20px; }
+.puzzle-rank-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.puzzle-rank-tabs button { min-height: 42px; border: 1.5px solid #dce4d9; border-radius: 12px; background: #fff; color: #7a847a; font-weight: 700; cursor: pointer; }
+.puzzle-rank-tabs button.is-active { border-color: #5f9467; background: #e4f1e1; color: #2c5a37; }
+.puzzle-rank-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.puzzle-rank-list li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #e3e9df; border-radius: 12px; background: rgba(255,255,255,.8); }
+.puzzle-rank-list li:nth-child(-n+3) .rank-n { background: #f6e3b0; color: #7a5a12; }
+.puzzle-rank-list .rank-n { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #edf1e9; color: var(--green); font-size: 13px; font-weight: 800; }
+.puzzle-rank-list .rank-time { font-size: 17px; font-variant-numeric: tabular-nums; }
+.puzzle-rank-list .rank-date { color: #81867d; font-size: 12px; }
+.puzzle-rank-list .rank-empty { display: block; color: #81867d; text-align: center; }
+.scope-notice b { color: #b3402f; }
+:root[data-theme="dark"] .puzzle-timer { background: #24362a; color: #cfe6d3; }
+:root[data-theme="dark"] .puzzle-ranking-open,:root[data-theme="dark"] .puzzle-rank-tabs button,:root[data-theme="dark"] .puzzle-rank-list li { border-color: #344239; background: #202b24; color: #cdd7cf; }
+:root[data-theme="dark"] .puzzle-rank-tabs button.is-active { border-color: #5f9467; background: #2a3f2f; color: #d8eadb; }
+:root[data-theme="dark"] .scope-notice b { color: #f1a79f; }
