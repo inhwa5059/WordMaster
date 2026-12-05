@@ -53,7 +53,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #8fb79b; outline-offs
 .mini-xp-track i,.level-xp-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#f1bf5a,#dd9344); transition: width .3s ease; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -.04em; font-size: 18px; }
 .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; color: #fff; background: var(--green); border-radius: 10px 10px 10px 3px; font-size: 15px; }
-.bottom-nav { position: fixed; z-index: 10; bottom: 0; left: 50%; width: min(calc(100% - 24px), 696px); transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 9px 12px max(12px, env(safe-area-inset-bottom)); background: rgba(244,245,239,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+.bottom-nav { position: fixed; z-index: 10; bottom: 0; left: 50%; width: min(calc(100% - 24px), 696px); transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 9px 12px max(12px, env(safe-area-inset-bottom)); background: rgba(244,245,239,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
 .nav-item { min-height: 46px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 14px; background: transparent; color: #788176; font-weight: 600; cursor: pointer; }
 .nav-item span { font-size: 20px; }
 .nav-item.is-active { background: #e6eee4; color: var(--green-dark); }
@@ -314,7 +314,7 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
 .card-dot { width: 7px; height: 7px; border-radius: 50%; background: #9bb49e; }
 .card-content { min-height: 108px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; }
 .word { max-width: 100%; color: #263b2e; font-size: clamp(64px, 20vw, 112px); line-height: 1.08; font-weight: 600; letter-spacing: -.055em; white-space: nowrap; }
-.meaning { max-width: 100%; color: var(--green); font-size: clamp(40px, 11.6vw, 54px); font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; animation: appear .2s ease-out; }
+.meaning { max-width: 100%; color: var(--green); font-size: clamp(30px, 8.6vw, 42px); font-weight: 500; line-height: 1.3; white-space: nowrap; animation: appear .2s ease-out; }
 .meaning[hidden] { display: none; }
 .is-revealed .card-dot { background: #d69d52; }
 .footer { min-height: 64px; border-top: 1px solid var(--line); display: flex; justify-content: center; align-items: center; gap: 8px; color: #92978e; font-size: 11px; }
@@ -352,7 +352,7 @@ h1 { margin: 0; color: var(--ink); font-size: clamp(24px, 6vw, 31px); letter-spa
   .flashcard-face { padding: 14px 18px; }
   .card-content { min-height: 120px; }
   .word { font-size: clamp(58px, 19vw, 96px); }
-  .meaning { font-size: clamp(38px, 11vw, 48px); }
+  .meaning { font-size: clamp(28px, 8.2vw, 38px); }
   .back-word { font-size: 30px; }
   .quiz-launcher { margin-top: 17px; padding: 13px; }
   .quiz-launch-button { min-height: 104px; padding: 12px 6px; font-size: 24px; }
@@ -493,3 +493,63 @@ body { font-size: 16px; }
 .quiz-question-sub { margin: 4px 0 0; color: var(--muted); font-size: clamp(15px, 4.2vw, 18px); font-weight: 600; }
 :root[data-theme="dark"] .tile-idiom .tile-icon { background: #2d2638; color: #c9b0ee; }
 :root[data-theme="dark"] .tile-hanja .tile-icon { background: #1f3433; color: #8fd0cb; }
+
+/* ---- 학습 범위 탭 ---- */
+.nav-item { font-size: 13px; white-space: nowrap; }
+.scope-summary { margin: 4px 0 6px; padding: 12px 14px; border-radius: 14px; background: #e8f0e5; color: var(--green-dark); font-size: 14px; font-weight: 700; text-align: center; }
+.scope-summary.is-empty { background: #fde9e6; color: #b3402f; }
+.scope-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.scope-heading h2 { margin: 0; }
+.scope-all { padding: 6px 11px; border: 1px solid #d5ded1; border-radius: 999px; background: #fff; color: #56705b; font-size: 12px; font-weight: 600; cursor: pointer; }
+.scope-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.scope-chip { min-height: 44px; padding: 8px 14px; display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid #dce4d9; border-radius: 999px; background: #fff; color: #7a847a; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.scope-chip small { color: inherit; font-size: 11px; font-weight: 500; opacity: .75; }
+.scope-chip.is-selected { border-color: #5f9467; background: #e4f1e1; color: #2c5a37; }
+.scope-chip.is-selected::before { content: '✓'; font-size: 12px; }
+.scope-reset { width: 100%; min-height: 46px; margin: 6px 0 90px; border: 1px solid #d5ded1; border-radius: 13px; background: #fff; color: #56705b; font-size: 14px; font-weight: 600; cursor: pointer; }
+.quiz-launch-message { margin: 0 0 12px; padding: 11px 13px; border-radius: 12px; background: #fde9e6; color: #b3402f; font-size: 13px; line-height: 1.5; }
+.quiz-launch-message[hidden] { display: none; }
+
+/* ---- 플래시 카드 뒷면: 품사(좌하단) · Book-Day(우하단) ---- */
+.back-meta { position: absolute; bottom: 11px; max-width: 46%; color: #8a948a; font-size: 12px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.back-pos { left: 18px; }
+.back-source { right: 18px; text-align: right; }
+
+/* ---- 퀴즈 ---- */
+.quiz-question-card { grid-template-columns: minmax(0, 1fr); }
+.quiz-question-card.has-speak { position: relative; padding-right: 66px; }
+.quiz-speak-button { position: absolute; top: 50%; right: 12px; width: 44px; height: 44px; transform: translateY(-50%); display: grid; place-items: center; border: 1px solid #ccddcc; border-radius: 50%; background: #edf5eb; font-size: 20px; cursor: pointer; }
+.quiz-speak-button:active { background: #dcebd8; }
+.quiz-option.is-correct,.quiz-option.is-correct:disabled { border-color: #4f9a5e; background: #e4f4e6; color: #24593a; }
+.quiz-option.is-wrong,.quiz-option.is-wrong:disabled { border-color: #3d82d6; background: #e5f0fd; color: #1d5ba8; box-shadow: 0 0 0 2px rgba(61,130,214,.14); }
+.quiz-option.is-wrong .quiz-option-number { background: #c9e0fa; color: #1d5ba8; }
+.quiz-option.is-correct .quiz-option-number { background: #c7e8cc; color: #24593a; }
+.quiz-word-card { margin: 4px 0 12px; padding: 16px 18px 12px; border: 1px solid #e5e9df; border-radius: 20px; background: linear-gradient(145deg, #f4f8f1 0%, #fff 100%); box-shadow: 0 10px 30px rgba(47,67,46,.07); animation: appear .2s ease-out; }
+.quiz-word-card[hidden] { display: none; }
+.qwc-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.qwc-word { color: #263b2e; font-size: clamp(30px, 9vw, 42px); font-weight: 700; letter-spacing: -.03em; overflow-wrap: anywhere; text-align: center; }
+.qwc-speak { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border: 1px solid #ccddcc; border-radius: 50%; background: #fff; font-size: 17px; cursor: pointer; }
+.qwc-meaning { margin: 6px 0 10px; color: var(--green); font-size: clamp(18px, 5.4vw, 24px); font-weight: 600; line-height: 1.4; text-align: center; }
+.qwc-examples { margin: 0; padding: 10px 0 0 20px; border-top: 1px dashed #d9e2d5; color: #414a41; font-size: 14px; line-height: 1.55; text-align: left; }
+.qwc-examples li + li { margin-top: 7px; }
+.qwc-ko { margin: 1px 0 0; color: #7a847a; font-size: 12.5px; }
+.qwc-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: #8a948a; font-size: 12px; }
+.qwc-foot span:last-child { text-align: right; }
+
+/* ---- 다크 모드 ---- */
+:root[data-theme="dark"] .scope-summary { background: #24362a; color: #cfe6d3; }
+:root[data-theme="dark"] .scope-summary.is-empty { background: #3a2624; color: #f1a79f; }
+:root[data-theme="dark"] .scope-all,:root[data-theme="dark"] .scope-reset,:root[data-theme="dark"] .scope-chip { border-color: #344239; background: #202b24; color: #aab7ac; }
+:root[data-theme="dark"] .scope-chip.is-selected { border-color: #5f9467; background: #2a3f2f; color: #d8eadb; }
+:root[data-theme="dark"] .quiz-launch-message { background: #3a2624; color: #f1a79f; }
+:root[data-theme="dark"] .back-meta,:root[data-theme="dark"] .qwc-foot { color: #93a095; }
+:root[data-theme="dark"] .quiz-speak-button,:root[data-theme="dark"] .qwc-speak { border-color: #344239; background: #2a3b2e; }
+:root[data-theme="dark"] .quiz-option.is-correct,:root[data-theme="dark"] .quiz-option.is-correct:disabled { border-color: #4f9a5e; background: #1f3a27; color: #bfe6c6; }
+:root[data-theme="dark"] .quiz-option.is-wrong,:root[data-theme="dark"] .quiz-option.is-wrong:disabled { border-color: #4777a9; background: #20374d; color: #9bc9f6; }
+:root[data-theme="dark"] .quiz-option.is-correct .quiz-option-number { background: #2c5a37; color: #d8f1dc; }
+:root[data-theme="dark"] .quiz-option.is-wrong .quiz-option-number { background: #2b4d70; color: #cfe5fb; }
+:root[data-theme="dark"] .quiz-word-card { border-color: #344239; background: #1b251f; }
+:root[data-theme="dark"] .qwc-word { color: #e8f1ea; }
+:root[data-theme="dark"] .qwc-meaning { color: #8fd0a0; }
+:root[data-theme="dark"] .qwc-examples { border-color: #344239; color: #cdd7cf; }
+:root[data-theme="dark"] .qwc-ko { color: #93a095; }

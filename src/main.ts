@@ -1,6 +1,7 @@
 import './style.css'
 import { buildHighlightPattern } from './highlight.ts'
 import { HANJA_ITEMS, IDIOM_ITEMS } from './quiz-data.ts'
+import { DAY_GROUPS, IMPORTANCE_LABELS, POS_CATEGORIES, SCOPE_GROUPS, dayGroupKey, emptyExclusions, isInScope, normalizeExclusions, posKeys, posLabel, sourceLabel, type ScopeExclusions, type ScopeGroup } from './scope.ts'
 
 type Word = {
   id: number
@@ -41,6 +42,7 @@ const TRANSLATION_CACHE_KEY = 'wordmaster.example-translations.v1'
 const QUIZ_HISTORY_KEY = 'wordmaster.quiz-history.v1'
 const SETTINGS_KEY = 'wordmaster.settings.v1'
 const GAME_STATE_KEY = 'wordmaster.game-state.v1'
+const SCOPE_KEY = 'wordmaster.scope.v1'
 const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
 // 레벨별 공룡 이미지가 준비되면 각 값을 `${import.meta.env.BASE_URL}img/level-novice.png` 등으로 바꾸세요.
 const DINO_STAGE_IMAGES = { novice: BASE_DINO_IMAGE, apprentice: BASE_DINO_IMAGE, skilled: BASE_DINO_IMAGE, master: BASE_DINO_IMAGE }
@@ -86,7 +88,7 @@ app.innerHTML = `
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
-      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p></section>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
@@ -114,9 +116,9 @@ app.innerHTML = `
         <div id="puzzle-menu" class="puzzle-menu">
           <h2 id="puzzle-title">네모네모로직</h2>
           <div class="puzzle-levels">
-            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>5 × 5</small></button>
-            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>10 × 10</small></button>
-            <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>5 × 5 · +5 XP</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>10 × 10 · +20 XP</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15 · +100 XP</small></button>
           </div>
         </div>
         <div id="puzzle-game" class="puzzle-game" hidden>
@@ -169,6 +171,7 @@ app.innerHTML = `
         <div id="category-grid" class="category-grid" aria-label="단어 카테고리"></div>
       </div>
       <div class="quiz-launcher" hidden>
+        <p id="quiz-launch-message" class="quiz-launch-message" role="alert" hidden></p>
         <div class="quiz-launch-buttons">
           <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">가</span> 뜻 고르기</button>
           <button id="start-english-quiz" class="quiz-launch-button" type="button"><span aria-hidden="true">A</span> 단어 고르기</button>
@@ -202,6 +205,16 @@ app.innerHTML = `
         <button class="reset-button reset-all" data-reset="all" type="button">전체 데이터 초기화</button>
       </section>
     </section>
+    <section id="scope-view" class="settings-view scope-view" aria-labelledby="scope-title" hidden>
+      <h1 id="scope-title">학습 범위</h1>
+      <p class="settings-description">여기서 고른 범위의 단어만 학습·퀴즈·복습에 나와요. 항목마다 따로, 여러 개를 고를 수 있어요.</p>
+      <p id="scope-summary" class="scope-summary" aria-live="polite"></p>
+      <section class="settings-group scope-group"><div class="scope-heading"><h2>Book</h2><button class="scope-all" data-scope-all="book" type="button">전체 해제</button></div><div id="scope-book" class="scope-chips" role="group" aria-label="Book 선택"></div></section>
+      <section class="settings-group scope-group"><div class="scope-heading"><h2>품사</h2><button class="scope-all" data-scope-all="pos" type="button">전체 해제</button></div><div id="scope-pos" class="scope-chips" role="group" aria-label="품사 선택"></div></section>
+      <section class="settings-group scope-group"><div class="scope-heading"><h2>Day</h2><button class="scope-all" data-scope-all="day" type="button">전체 해제</button></div><div id="scope-day" class="scope-chips" role="group" aria-label="Day 선택"></div></section>
+      <section class="settings-group scope-group"><div class="scope-heading"><h2>중요도</h2><button class="scope-all" data-scope-all="importance" type="button">전체 해제</button></div><div id="scope-importance" class="scope-chips" role="group" aria-label="중요도 선택"></div></section>
+      <button id="scope-reset" class="scope-reset" type="button">모두 선택으로 되돌리기</button>
+    </section>
     <section id="study" class="study" aria-labelledby="page-title" hidden>
       <div class="intro">
         <button id="back-categories" class="back-button" type="button"><span aria-hidden="true">←</span> 학습 메뉴</button>
@@ -222,6 +235,8 @@ app.innerHTML = `
               <span id="back-word" class="back-word"></span>
               <span id="meaning" class="meaning" hidden></span>
               <span class="back-hint">터치해서 단어 보기</span>
+              <span id="back-pos" class="back-meta back-pos"></span>
+              <span id="back-source" class="back-meta back-source"></span>
             </span>
           </span>
         </button>
@@ -256,6 +271,7 @@ app.innerHTML = `
         <div class="quiz-question-card"><p id="quiz-question" class="quiz-question"></p></div>
         <div id="quiz-options" class="quiz-options" role="group" aria-label="답 보기"></div>
         <p id="quiz-feedback" class="quiz-feedback" aria-live="polite">보기를 선택하세요.</p>
+        <div id="quiz-word-card" class="quiz-word-card" aria-label="방금 푼 단어 카드" hidden></div>
         <button id="quiz-next" class="quiz-next" type="button" disabled>다음 문제</button>
       </div>
       <div id="quiz-result" class="quiz-result" hidden>
@@ -275,6 +291,7 @@ app.innerHTML = `
     <footer class="footer"><span class="footer-icon">♡</span> 엄마 아빠는 석현이를 너무나도 사랑해 ♡</footer>
     <nav class="bottom-nav" aria-label="주요 메뉴">
       <button id="nav-home" class="nav-item is-active" type="button" aria-current="page"><span aria-hidden="true">⌂</span>홈</button>
+      <button id="nav-scope" class="nav-item" type="button"><span aria-hidden="true">⊞</span>학습 범위</button>
       <button id="nav-settings" class="nav-item" type="button"><span aria-hidden="true">⚙</span>설정</button>
     </nav>
     <p id="status" class="sr-only" aria-live="polite"></p>
@@ -380,9 +397,16 @@ const puzzleModeMark = document.querySelector<HTMLButtonElement>('#puzzle-mode-m
 const puzzleStatus = document.querySelector<HTMLParagraphElement>('#puzzle-status')!
 const nonoWrap = document.querySelector<HTMLDivElement>('#puzzle-board')!
 const nonoGrid = document.querySelector<HTMLDivElement>('#nono-grid')!
+const backPosEl = document.querySelector<HTMLSpanElement>('#back-pos')!
+const backSourceEl = document.querySelector<HTMLSpanElement>('#back-source')!
+const quizWordCard = document.querySelector<HTMLDivElement>('#quiz-word-card')!
+const quizLaunchMessage = document.querySelector<HTMLParagraphElement>('#quiz-launch-message')!
+const scopeView = document.querySelector<HTMLElement>('#scope-view')!
 const wordMeasureCanvas = document.createElement('canvas')
 
 let words: Word[] = []
+let scopedWords: Word[] = [] // 학습 범위 안의 단어. 학습·퀴즈·복습은 모두 이 목록만 쓴다
+let scope: ScopeExclusions = loadScope()
 let categories: string[] = []
 let wordsByCategory = new Map<string, Word[]>()
 let dataVersion = ''
@@ -541,22 +565,34 @@ function renderSettings() {
   }
 }
 
+function setActiveNav(active: 'home' | 'scope' | 'settings') {
+  for (const [name, selector] of [['home', '#nav-home'], ['scope', '#nav-scope'], ['settings', '#nav-settings']] as const) {
+    const button = document.querySelector<HTMLButtonElement>(selector)!
+    button.classList.toggle('is-active', name === active)
+    if (name === active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current')
+  }
+}
+
 function showSettings() {
-  categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
+  categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true; scopeView.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = false
-  document.querySelector<HTMLButtonElement>('#nav-home')!.classList.remove('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-home')!.removeAttribute('aria-current')
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.classList.add('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.setAttribute('aria-current', 'page')
+  setActiveNav('settings')
   renderSettings()
+}
+
+function showScope() {
+  activeSpeechRecognition?.abort(); activeSpeechRecognition = null
+  categoryView.hidden = true; studyView.hidden = true; quizView.hidden = true
+  document.querySelector<HTMLElement>('#settings-view')!.hidden = true
+  scopeView.hidden = false
+  setActiveNav('scope')
+  renderScope()
 }
 
 function showHome() {
   document.querySelector<HTMLElement>('#settings-view')!.hidden = true
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.classList.remove('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-settings')!.removeAttribute('aria-current')
-  document.querySelector<HTMLButtonElement>('#nav-home')!.classList.add('is-active')
-  document.querySelector<HTMLButtonElement>('#nav-home')!.setAttribute('aria-current', 'page')
+  scopeView.hidden = true
+  setActiveNav('home')
   returnToMenu()
 }
 
@@ -582,12 +618,81 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
 }
 
 document.querySelector<HTMLButtonElement>('#nav-home')!.addEventListener('click', showHome)
+document.querySelector<HTMLButtonElement>('#nav-scope')!.addEventListener('click', showScope)
 document.querySelector<HTMLButtonElement>('#nav-settings')!.addEventListener('click', showSettings)
 document.querySelector<HTMLInputElement>('#setting-dark-mode')!.addEventListener('change', (event) => { settings.darkMode = (event.currentTarget as HTMLInputElement).checked; document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener('change', (event) => { settings.autoPlayWord = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]').forEach((select) => select.addEventListener('change', () => { settings.quizCounts[select.dataset.quizCount as QuizMode] = Number(select.value); saveSettings(); updateQuizLaunchLabels() }))
 document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as 'marks' | 'daily' | 'quiz' | 'all')))
+
+// ---- 학습 범위 (Book / 품사 / Day / 중요도) ----
+function loadScope(): ScopeExclusions {
+  try { return normalizeExclusions(JSON.parse(localStorage.getItem(SCOPE_KEY) ?? '{}')) } catch { return emptyExclusions() }
+}
+
+function saveScope() {
+  try { localStorage.setItem(SCOPE_KEY, JSON.stringify(scope)) } catch { statusEl.textContent = '학습 범위를 저장하지 못했습니다.' }
+}
+
+/** 학습 범위에 맞는 단어만 골라 카테고리(Day)별로 다시 묶는다. */
+function applyScope() {
+  scopedWords = words.filter((word) => isInScope(word, scope))
+  categories = [...new Set(scopedWords.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
+  wordsByCategory = new Map(categories.map((category) => [category, scopedWords.filter((item) => item.category?.trim() === category)]))
+}
+
+function scopeOptions(group: ScopeGroup): Array<{ value: string; label: string; count: number }> {
+  if (group === 'pos') return POS_CATEGORIES.map(({ key, label }) => ({ value: key, label, count: words.filter((word) => posKeys(word).includes(key)).length }))
+  if (group === 'day') return DAY_GROUPS.map(({ key, label }) => ({ value: key, label: `Day ${label}`, count: words.filter((word) => dayGroupKey(word) === key).length }))
+  const counts = new Map<string, number>()
+  for (const word of words) {
+    const value = group === 'book' ? word.book?.trim() : word.importance === undefined ? '' : String(word.importance)
+    if (value) counts.set(value, (counts.get(value) ?? 0) + 1)
+  }
+  return [...counts].sort(([a], [b]) => group === 'book' ? a.localeCompare(b, 'ko') : Number(a) - Number(b))
+    .map(([value, count]) => ({ value, label: group === 'book' ? value : IMPORTANCE_LABELS[Number(value)] ?? `중요도 ${value}`, count }))
+}
+
+/** 범위가 바뀌면 진행 중이던 학습 화면은 비운다 (새 범위로 다시 시작). */
+function resetStudySession() {
+  currentCategory = null; currentIndex = 0; studyDeck = []; revealed = false; examplesVisible = false
+  scheduledReviewIds = new Set()
+  saveState()
+}
+
+function changeScope(mutate: () => void) {
+  mutate()
+  saveScope(); applyScope(); resetStudySession(); renderScope()
+}
+
+function renderScope() {
+  for (const group of SCOPE_GROUPS) {
+    const options = scopeOptions(group)
+    document.querySelector<HTMLElement>(`#scope-${group}`)!.replaceChildren(...options.map((option) => {
+      const selected = !scope[group].includes(option.value)
+      const chip = document.createElement('button')
+      chip.type = 'button'; chip.className = `scope-chip${selected ? ' is-selected' : ''}`
+      chip.setAttribute('aria-pressed', String(selected))
+      chip.append(document.createTextNode(option.label), Object.assign(document.createElement('small'), { textContent: `${option.count}` }))
+      chip.addEventListener('click', () => changeScope(() => {
+        scope[group] = selected ? [...scope[group], option.value] : scope[group].filter((value) => value !== option.value)
+      }))
+      return chip
+    }))
+    const allButton = document.querySelector<HTMLButtonElement>(`[data-scope-all="${group}"]`)!
+    const allSelected = options.every((option) => !scope[group].includes(option.value))
+    allButton.textContent = allSelected ? '전체 해제' : '전체 선택'
+    allButton.onclick = () => changeScope(() => { scope[group] = allSelected ? options.map((option) => option.value) : [] })
+  }
+  const summary = document.querySelector<HTMLElement>('#scope-summary')!
+  summary.textContent = scopedWords.length === 0
+    ? `선택한 범위에 맞는 단어가 없어요. (전체 ${words.length}개)`
+    : `선택한 범위: ${scopedWords.length}개 단어 (전체 ${words.length}개)`
+  summary.classList.toggle('is-empty', scopedWords.length === 0)
+}
+
+document.querySelector<HTMLButtonElement>('#scope-reset')!.addEventListener('click', () => changeScope(() => { scope = emptyExclusions() }))
 
 function loadExampleTranslations(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(TRANSLATION_CACHE_KEY) ?? '{}') as Record<string, string> } catch { return {} }
@@ -662,7 +767,7 @@ function makeQuizHistoryRow(entry: QuizHistoryEntry): HTMLElement {
 }
 
 function renderDashboard() {
-  learnedTotal.textContent = `${marks.size} / ${words.length}`
+  learnedTotal.textContent = `${scopedWords.filter((word) => marks.has(word.id)).length} / ${scopedWords.length}`
   const history = loadQuizHistory()
   const recent = history.slice(0, 3)
   quizSummaryValue.textContent = recent[0] ? `${quizModeLabel(recent[0].mode)} · ${recent[0].score}/${recent[0].total}점` : '아직 기록이 없어요'
@@ -714,6 +819,78 @@ function renderDailyGoal() {
   goalCaption.textContent = count >= 20 ? '오늘의 학습 목표를 달성했어요! 멋져요.' : `오늘 ${20 - count}개를 더 학습하면 목표를 달성해요.`
   if (count >= 20) claimDailyMission('wordMissionDays', 20)
   renderMissions()
+}
+
+/** 글자를 한 줄에 맞춘다: 폭을 넘으면 글꼴을 줄이고, 최소 크기에서도 넘치는지 알려 준다. */
+function fitSingleLine(el: HTMLElement, maxWidth: number, minSize: number): boolean {
+  el.style.fontSize = ''
+  el.style.whiteSpace = 'nowrap'
+  let size = Number.parseFloat(getComputedStyle(el).fontSize) || 16
+  while (el.scrollWidth > maxWidth + 0.5 && size > minSize) { size = Math.max(minSize, size - 1); el.style.fontSize = `${size}px` }
+  return el.scrollWidth <= maxWidth + 0.5
+}
+
+function innerWidth(el: HTMLElement): number {
+  const style = getComputedStyle(el)
+  return el.clientWidth - Number.parseFloat(style.paddingLeft) - Number.parseFloat(style.paddingRight)
+}
+
+function fitMeaningToCard() {
+  if (meaningEl.hidden) return
+  const face = meaningEl.closest<HTMLElement>('.flashcard-back')
+  if (face) fitSingleLine(meaningEl, innerWidth(face), 12)
+}
+
+function fitQuestionToCard() {
+  const card = quizQuestionEl.parentElement
+  if (!card || innerWidth(card) <= 0) return
+  // 한 줄로 16px까지 줄여도 넘치면, 너무 작아지지 않게 20px로 두 줄(줄바꿈)로 보여 준다.
+  if (!fitSingleLine(quizQuestionEl, innerWidth(card), 16)) { quizQuestionEl.style.whiteSpace = ''; quizQuestionEl.style.fontSize = '20px' }
+}
+
+function appendHighlighted(target: HTMLElement, word: string, text: string) {
+  let previousIndex = 0
+  for (const match of text.matchAll(buildHighlightPattern(word))) {
+    const index = match.index ?? 0
+    target.append(document.createTextNode(text.slice(previousIndex, index)))
+    const highlighted = document.createElement('strong')
+    highlighted.className = 'example-word-highlight'
+    highlighted.textContent = match[0]
+    target.append(highlighted)
+    previousIndex = index + match[0].length
+  }
+  target.append(document.createTextNode(text.slice(previousIndex)))
+}
+
+/** 퀴즈에서 정답을 확인한 뒤 아래에 보여 주는 플래시 카드 스타일의 단어 카드. */
+function renderQuizWordCard(word: Word | null) {
+  quizWordCard.replaceChildren()
+  quizWordCard.hidden = !word
+  if (!word) return
+  const head = document.createElement('div'); head.className = 'qwc-head'
+  const title = document.createElement('strong'); title.className = 'qwc-word'; title.textContent = word.word
+  const speak = document.createElement('button'); speak.className = 'qwc-speak'; speak.type = 'button'; speak.textContent = '🔊'; speak.setAttribute('aria-label', `${word.word} 발음 듣기`)
+  speak.addEventListener('click', () => speakQuizWord(word))
+  head.append(title, speak)
+  const meaning = document.createElement('p'); meaning.className = 'qwc-meaning'; meaning.textContent = word.meaning
+  const examples = document.createElement('ol'); examples.className = 'qwc-examples'
+  ;(word.examples ?? []).forEach((example, index) => {
+    if (!example.trim()) return
+    const item = document.createElement('li')
+    const sentence = document.createElement('div'); sentence.className = 'example-sentence'
+    appendHighlighted(sentence, word.word, example)
+    item.append(sentence)
+    const korean = word.exampleMeanings?.[index]
+    if (korean) item.append(Object.assign(document.createElement('p'), { className: 'qwc-ko', textContent: korean }))
+    examples.append(item)
+  })
+  const foot = document.createElement('div'); foot.className = 'qwc-foot'
+  foot.append(Object.assign(document.createElement('span'), { textContent: posLabel(word) }), Object.assign(document.createElement('span'), { textContent: sourceLabel(word) }))
+  quizWordCard.append(head, meaning, examples, foot)
+}
+
+function revealQuizWordCard() {
+  if (!quizWordCard.hidden) quizWordCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 function fitWordToCard() {
@@ -980,7 +1157,7 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 function quizPool(mode: QuizMode): Word[] {
-  return mode === 'hanja' ? HANJA_ITEMS : mode === 'idiom' ? IDIOM_ITEMS : words
+  return mode === 'hanja' ? HANJA_ITEMS : mode === 'idiom' ? IDIOM_ITEMS : scopedWords
 }
 
 function makeQuizQuestions(mode: QuizMode): QuizQuestion[] {
@@ -1012,9 +1189,13 @@ function startQuiz(mode: QuizMode) {
   activeSpeechRecognition = null
   const poolSize = quizPool(mode).length
   if (poolSize < 10) {
-    statusEl.textContent = '퀴즈를 시작하려면 출제 가능한 단어가 10개 이상 필요해요.'
+    const message = `학습 범위에 맞는 단어가 ${poolSize}개뿐이에요. 퀴즈는 단어가 10개 이상 필요하니 '학습 범위'에서 범위를 넓혀 주세요.`
+    quizLaunchMessage.textContent = message
+    quizLaunchMessage.hidden = false
+    statusEl.textContent = message
     return
   }
+  quizLaunchMessage.hidden = true
   const questionCount = Math.min(settings.quizCounts[mode], poolSize)
   quizMode = mode
   quizQuestions = makeQuizQuestions(mode).slice(0, questionCount)
@@ -1132,6 +1313,8 @@ function renderQuiz() {
   quizQuestionEl.textContent = showsWordPrompt(mode) ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
   quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen' || mode === 'speak')
   quizQuestionEl.classList.toggle('is-hanja-prompt', mode === 'hanja' || mode === 'idiom')
+  quizQuestionEl.style.fontSize = ''; quizQuestionEl.style.whiteSpace = ''
+  if (mode === 'en' || mode === 'spell') fitQuestionToCard() // 긴 한글 뜻은 폭에 맞게 글꼴을 줄인다
   quizQuestionEl.parentElement?.querySelector('.quiz-question-sub')?.remove()
   if (mode === 'idiom' && question.answer.note) {
     const sub = document.createElement('p')
@@ -1140,6 +1323,17 @@ function renderQuiz() {
   }
   const selectedId = quizAnswers[quizIndex]
   quizQuestionEl.parentElement?.querySelector('.listen-play')?.remove()
+  quizQuestionEl.parentElement?.querySelector('.quiz-speak-button')?.remove()
+  quizQuestionEl.parentElement?.classList.toggle('has-speak', mode === 'ko')
+  renderQuizWordCard(null)
+  if (mode === 'ko') {
+    // 뜻 고르기: 제시된 영어 단어의 발음을 우측 버튼으로 들을 수 있다.
+    const speakButton = document.createElement('button')
+    speakButton.className = 'quiz-speak-button'; speakButton.type = 'button'; speakButton.textContent = '🔊'
+    speakButton.setAttribute('aria-label', `${question.answer.word} 발음 듣기`)
+    speakButton.addEventListener('click', () => speakQuizWord(question.answer))
+    quizQuestionEl.parentElement?.append(speakButton)
+  }
   if (mode === 'listen') {
     const playButton = document.createElement('button')
     playButton.className = 'listen-play'; playButton.type = 'button'; playButton.textContent = '▶ 발음 다시 듣기'
@@ -1161,6 +1355,8 @@ function renderQuiz() {
     status.className = `speech-recognition-status${quizAnswers[quizIndex] !== null ? ' is-success' : ''}`
     status.textContent = quizSpeechMessages[quizIndex] || `남은 기회 ${Math.max(0, 3 - attempts)}회`
     quizOptionsEl.replaceChildren(micButton, status)
+    // 말하기를 마치면(정답 또는 세 번의 기회 소진) 다음 문제로 넘어가기 전에 단어 카드를 보여 준다.
+    if (quizAnswers[quizIndex] !== null || attempts >= 3) renderQuizWordCard(question.answer)
     quizFeedback.textContent = quizAnswers[quizIndex] !== null ? '정답이에요! 다음 문제로 넘어가세요.' : attempts >= 3 ? '세 번의 기회를 모두 사용했어요.' : '마이크 버튼을 눌러 단어를 말해 보세요.'
     quizNextButton.disabled = quizAnswers[quizIndex] === null && attempts < 3
     quizNextButton.textContent = quizIndex === total - 1 ? '결과 보기' : '다음 문제'
@@ -1208,6 +1404,10 @@ function renderQuiz() {
     button.type = 'button'
     button.setAttribute('aria-pressed', String(selectedId === option.id))
     button.disabled = quizChecked[quizIndex]
+    if (quizChecked[quizIndex]) {
+      if (option.id === question.answer.id) button.classList.add('is-correct')
+      else if (selectedId === option.id) button.classList.add('is-wrong')
+    }
     button.innerHTML = `<span class="quiz-option-number">${String.fromCharCode(65 + optionIndex)}</span>`
     const label = document.createElement('span')
     label.className = 'quiz-option-label'
@@ -1221,6 +1421,8 @@ function renderQuiz() {
     return button
   }))
   const checked = quizChecked[quizIndex]
+  // 뜻 고르기·듣기 퀴즈: 정답을 확인하면 정답/오답과 관계없이 해당 단어를 카드로 보여 준다.
+  if (checked && (mode === 'ko' || mode === 'listen')) renderQuizWordCard(question.answer)
   quizFeedback.textContent = !checked ? selectedId === null ? '보기를 선택하세요.' : '답을 골랐어요. 정답 확인을 눌러 채점하세요.' : selectedId === question.answer.id ? '⭕ 정답이에요!' : `❌ 오답이에요. 정답은 ${choosesMeaning(mode) ? question.answer.meaning : question.answer.word} 입니다.`
   quizNextButton.disabled = selectedId === null
   quizNextButton.textContent = !checked ? '정답 확인' : quizIndex === quizQuestions.length - 1 ? '결과 보기' : '다음 문제'
@@ -1277,7 +1479,7 @@ function startSpeechAttempt(questionIndex: number) {
   recognition.onend = () => {
     if (activeSpeechRecognition !== recognition) return
     activeSpeechRecognition = null
-    if (quizMode === 'speak' && quizIndex === questionIndex && !quizComplete) renderQuiz()
+    if (quizMode === 'speak' && quizIndex === questionIndex && !quizComplete) { renderQuiz(); revealQuizWordCard() }
   }
   try {
     recognition.start()
@@ -1294,6 +1496,7 @@ function returnToMenu() {
   document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
   reviewSubtiles.hidden = true
   document.querySelector<HTMLElement>('#settings-view')!.hidden = true
+  scopeView.hidden = true
   quizView.hidden = true
   studyView.hidden = true
   categoryView.hidden = false
@@ -1336,7 +1539,10 @@ function render() {
   emptyState.hidden = hasCard
   if (!current) {
     const allPerfect = currentWords.length > 0 && currentWords.every((word) => marks.get(word.id)?.mark === 'perfect')
-    if (allPerfect) {
+    if (currentWords.length === 0) {
+      emptyTitle.textContent = '학습 범위에 맞는 단어가 없어요'
+      emptyMessage.textContent = '“학습 범위” 탭에서 범위를 넓혀 보세요.'
+    } else if (allPerfect) {
       emptyTitle.textContent = '모두 완벽해요!'
       emptyMessage.textContent = '완벽으로 표시한 단어는 다시 나오지 않습니다.'
     } else if (studyDeck.length === 0) {
@@ -1355,6 +1561,9 @@ function render() {
   meaningEl.textContent = current.meaning
   backWordEl.textContent = current.word
   meaningEl.hidden = !revealed
+  fitMeaningToCard()
+  backPosEl.textContent = posLabel(current)
+  backSourceEl.textContent = sourceLabel(current)
   flashcard.classList.toggle('is-revealed', revealed)
   flashcard.setAttribute('aria-expanded', String(revealed))
   flashcard.setAttribute('aria-label', `${current.word}. ${revealed ? `뜻: ${current.meaning}. 눌러서 숨기기` : '눌러서 뜻 보기'}`)
@@ -1374,18 +1583,7 @@ function render() {
     item.className = 'example-item'
     const sentence = document.createElement('div')
     sentence.className = 'example-sentence'
-    const expression = buildHighlightPattern(current.word)
-    let previousIndex = 0
-    for (const match of example.matchAll(expression)) {
-      const index = match.index ?? 0
-      sentence.append(document.createTextNode(example.slice(previousIndex, index)))
-      const highlighted = document.createElement('strong')
-      highlighted.className = 'example-word-highlight'
-      highlighted.textContent = match[0]
-      sentence.append(highlighted)
-      previousIndex = index + match[0].length
-    }
-    sentence.append(document.createTextNode(example.slice(previousIndex)))
+    appendHighlighted(sentence, current.word, example)
 
     const actions = document.createElement('div')
     actions.className = 'example-actions'
@@ -1485,6 +1683,7 @@ document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('clic
   quizLauncher.hidden = true; reviewSubtiles.hidden = true; learningDashboard.hidden = true; document.querySelector<HTMLElement>('.home-tiles')!.hidden = true; document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
 })
 document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click', () => {
+  quizLaunchMessage.hidden = true
   quizLauncher.hidden = false; categoryPicker.hidden = true; calendarPanel.hidden = true
   reviewSubtiles.hidden = true
   learningDashboard.hidden = true
@@ -1542,7 +1741,7 @@ quizNextButton.addEventListener('click', () => {
   if (!quizChecked[quizIndex]) {
     quizChecked[quizIndex] = true
     // 말하기 퀴즈는 이미 결과가 화면에 나와 있으므로 따로 확인 단계 없이 바로 넘어간다.
-    if (quizMode !== 'speak') { renderQuiz(); return }
+    if (quizMode !== 'speak') { renderQuiz(); revealQuizWordCard(); return }
   }
   if (quizIndex === quizQuestions.length - 1) {
     quizComplete = true
@@ -1664,6 +1863,9 @@ const PUZZLE_LEVELS: Record<PuzzleLevel, { label: string; size: number }> = {
   hard: { label: '어려움', size: 15 },
 }
 const PUZZLE_FILL_RATIO = 0.6
+const PUZZLE_XP: Record<PuzzleLevel, number> = { easy: 5, medium: 20, hard: 100 } // 퍼즐 하나를 완성할 때 한 번만 지급
+let puzzleXpAwarded = false
+let puzzleXpJustAwarded = 0
 let puzzleLevel: PuzzleLevel = 'easy'
 let puzzleRowClues: number[][] = []
 let puzzleColClues: number[][] = []
@@ -1716,7 +1918,9 @@ function refreshPuzzleLines(r: number, c: number) {
 
 function updatePuzzleStatus() {
   const filled = puzzleCells.flat().filter((cell) => cell === 1).length
-  puzzleStatus.textContent = puzzleSolved ? '🎉 퍼즐 완성! 정말 잘했어요.' : `칠한 칸 ${filled} / ${puzzleTarget}`
+  puzzleStatus.textContent = puzzleSolved
+    ? `🎉 퍼즐 완성! 정말 잘했어요.${puzzleXpJustAwarded ? ` 경험치 +${puzzleXpJustAwarded} XP 획득!` : puzzleXpAwarded ? ' (이 퍼즐의 경험치는 이미 받았어요)' : ''}`
+    : `칠한 칸 ${filled} / ${puzzleTarget}`
   puzzleStatus.classList.toggle('is-solved', puzzleSolved)
 }
 
@@ -1788,6 +1992,7 @@ function layoutPuzzle() {
 function resetPuzzleBoard() {
   puzzleCells = puzzleRowClues.map(() => puzzleColClues.map((): PuzzleCell => 0))
   puzzleSolved = false
+  puzzleXpJustAwarded = 0
   puzzlePaint = null
   renderPuzzle()
   layoutPuzzle()
@@ -1798,6 +2003,7 @@ function startPuzzle(level: PuzzleLevel) {
   const { label, size } = PUZZLE_LEVELS[level]
   const grid = makePuzzleGrid(size)
   puzzleLevel = level
+  puzzleXpAwarded = false
   puzzleRowClues = grid.map(lineClue)
   puzzleColClues = Array.from({ length: size }, (_, c) => lineClue(grid.map((row) => row[c])))
   puzzleTarget = grid.flat().filter(Boolean).length
@@ -1840,6 +2046,11 @@ function paintPuzzleCell(r: number, c: number) {
   // 정답과 똑같은 그림이 아니어도 모든 가로·세로 숫자를 만족하면 완성으로 인정한다.
   puzzleSolved = puzzleRowClues.every((clue, row) => sameClue(playerRowClue(row), clue)) && puzzleColClues.every((clue, col) => sameClue(playerColClue(col), clue))
   nonoGrid.classList.toggle('is-solved', puzzleSolved)
+  if (puzzleSolved && !puzzleXpAwarded) {
+    // '처음부터'로 다시 풀어도 같은 퍼즐로는 경험치를 또 받을 수 없다.
+    puzzleXpAwarded = true
+    puzzleXpJustAwarded = awardXp(PUZZLE_XP[puzzleLevel])
+  }
   updatePuzzleStatus()
 }
 
@@ -1868,6 +2079,8 @@ window.addEventListener('resize', layoutPuzzle)
 
 async function initialize() {
   window.addEventListener('resize', fitWordToCard)
+  window.addEventListener('resize', fitMeaningToCard)
+  window.addEventListener('resize', () => { if (quizMode === 'en' || quizMode === 'spell') fitQuestionToCard() })
   let cachedWords: Word[] = []
   let cachedVersion = 'cached'
   try {
@@ -1901,8 +2114,7 @@ async function initialize() {
   const today = localDateKey()
   if (!gameState.attendanceDays.includes(today)) claimDailyMission('attendanceDays', 5)
   loadMarks()
-  categories = [...new Set(words.map((item) => item.category?.trim()).filter((category): category is string => Boolean(category)))].sort((a, b) => Number(a) - Number(b))
-  wordsByCategory = new Map(categories.map((category) => [category, words.filter((item) => item.category?.trim() === category)]))
+  applyScope()
   // Always start at the category chooser; a selected category is a temporary study view.
   currentCategory = null
   currentIndex = 0
