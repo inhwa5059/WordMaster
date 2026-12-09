@@ -228,7 +228,7 @@ app.innerHTML = `
     </section>
     <section id="scope-view" class="settings-view scope-view" aria-labelledby="scope-title" hidden>
       <h1 id="scope-title">학습 범위</h1>
-      <p class="settings-description scope-notice"><b>퀴즈에만 적용돼요.</b> “오늘의 단어 학습”과 “복습”에는 영향을 주지 않아요. 항목마다 따로, 여러 개를 고를 수 있어요.</p>
+      <p class="settings-description scope-notice"><b>퀴즈·단어 학습·복습에 적용돼요.</b> (필수 암기는 별점을 준 단어가 모두 나와요.) 항목마다 따로, 여러 개를 고를 수 있어요.</p>
       <p id="scope-summary" class="scope-summary" aria-live="polite"></p>
       <section class="settings-group scope-group"><div class="scope-heading"><h2>Book</h2><button class="scope-all" data-scope-all="book" type="button">전체 해제</button></div><div id="scope-book" class="scope-chips" role="group" aria-label="Book 선택"></div></section>
       <section class="settings-group scope-group"><div class="scope-heading"><h2>품사</h2><button class="scope-all" data-scope-all="pos" type="button">전체 해제</button></div><div id="scope-pos" class="scope-chips" role="group" aria-label="품사 선택"></div></section>
@@ -482,7 +482,8 @@ function loadStarScope(): number[] {
 let stars: Record<number, number> = loadStars() // 필수 암기 별점(1~3). 단어 id별
 let starScope: number[] = loadStarScope() // 필수 암기에서 외울 별점 단계
 let words: Word[] = []
-let scopedWords: Word[] = [] // 학습 범위 안의 단어. 퀴즈만 이 목록을 쓴다
+let scopedWords: Word[] = [] // 학습 범위 안의 단어. 퀴즈·단어 학습·복습이 이 목록을 쓴다 (필수 암기는 범위와 무관)
+const quizPoolCache = new Map<string, Word[]>()
 let scope: ScopeExclusions = loadScope()
 let dataVersion = ''
 let studying = false // 학습 화면이 열려 있는지
@@ -1223,9 +1224,10 @@ function saveScope() {
   try { localStorage.setItem(SCOPE_KEY, JSON.stringify(scope)) } catch { statusEl.textContent = '학습 범위를 저장하지 못했습니다.' }
 }
 
-/** 학습 범위는 퀴즈에만 적용한다. (오늘의 단어 학습·복습은 전체 단어를 그대로 쓴다) */
+/** 학습 범위는 퀴즈·단어 학습·복습(스마트 복습/취약 단어)에 적용한다. */
 function applyScope() {
   scopedWords = words.filter((word) => isInScope(word, scope))
+  quizPoolCache.clear()
 }
 
 function scopeOptions(group: ScopeGroup): Array<{ value: string; label: string; count: number }> {
@@ -1265,8 +1267,8 @@ function renderScope() {
   }
   const summary = document.querySelector<HTMLElement>('#scope-summary')!
   summary.textContent = scopedWords.length === 0
-    ? `퀴즈에 나올 단어가 없어요. (전체 ${words.length}개)`
-    : `퀴즈에 나올 단어: ${scopedWords.length}개 (전체 ${words.length}개)`
+    ? `학습할 단어가 없어요. (전체 ${words.length}개)`
+    : `학습·퀴즈에 나올 단어: ${scopedWords.length}개 (전체 ${words.length}개)`
   summary.classList.toggle('is-empty', scopedWords.length === 0)
 }
 
@@ -1543,7 +1545,7 @@ function startStudy(mode: 'all' | 'review' | 'weak' | 'star' = 'all') {
   currentIndex = 0
   if (mode === 'all') studyDeck = buildStudyDeck()
   else {
-    const pool = shuffled(words.filter((word) => isReviewWord(word, mode)))
+    const pool = shuffled((mode === 'star' ? words : scopedWords).filter((word) => isReviewWord(word, mode)))
     studyDeck = (mode === 'star' ? pool : pool.slice(0, 20)).map((word) => ({ word, review: true }))
   }
   scheduledReviewIds = new Set(studyDeck.map((item) => item.word.id))
@@ -1611,8 +1613,8 @@ function isReviewWord(word: Word, kind: 'review' | 'weak' | 'star', now = Date.n
 
 function buildStudyDeck(): StudyCard[] {
   // 아직 학습하지 않은 단어를 랜덤으로 보여 주고, 복습 시간이 된 단어는 사이사이에 끼워 넣는다.
-  const fresh = shuffled(words.filter((word) => !marks.has(word.id))).map((word) => ({ word, review: false }))
-  const due = words
+  const fresh = shuffled(scopedWords.filter((word) => !marks.has(word.id))).map((word) => ({ word, review: false }))
+  const due = scopedWords
     .filter((word) => {
       const record = marks.get(word.id)
       return Boolean(record && isDue(record))
@@ -1630,7 +1632,7 @@ function buildStudyDeck(): StudyCard[] {
 
 function insertNewlyDueReviews() {
   if (chooserMode !== 'all') return // 스마트 복습·취약 단어는 시작할 때 정한 단어만 보여 준다
-  const due = words.filter((word) => {
+  const due = scopedWords.filter((word) => {
     const record = marks.get(word.id)
     return Boolean(record && isDue(record) && !scheduledReviewIds.has(word.id))
   })
@@ -1672,21 +1674,60 @@ function clozeOptions(word: Word): Cloze[] {
   return options
 }
 
+/** 뜻 고르기·단어 고르기·듣기·알맞은 단어 찾기는 보기를 모두 정답과 같은 품사에서 고른다. */
+const SAME_POS_MODES: QuizMode[] = ['ko', 'en', 'listen', 'cloze']
+const optionCount = (mode: QuizMode) => (mode === 'listen' ? 3 : 4) // 정답 외 보기 수
+
+function sharesPos(a: Word, b: Word): boolean {
+  const keys = posKeys(a)
+  return keys.length === 0 || posKeys(b).some((key) => keys.includes(key))
+}
+
+/** 정답과 같은 품사이고 보기 글자가 겹치지 않는 오답 후보 (이미 섞인 순서). */
+function samePosDistractors(answer: Word, pool: Word[], mode: QuizMode): Word[] {
+  const getChoiceText = (word: Word) => choosesMeaning(mode) ? word.meaning : word.word
+  const seen = new Set([getChoiceText(answer)])
+  return shuffled(pool).filter((word) => {
+    if (word.id === answer.id || !sharesPos(answer, word)) return false
+    const choice = getChoiceText(word)
+    if (seen.has(choice)) return false
+    seen.add(choice)
+    return true
+  })
+}
+
 function quizPool(mode: QuizMode): Word[] {
   if (mode === 'hanja') return HANJA_ITEMS
   if (mode === 'idiom') return IDIOM_ITEMS
-  if (mode === 'cloze') return scopedWords.filter((word) => clozeOptions(word).length > 0)
-  return scopedWords
+  const cached = quizPoolCache.get(mode)
+  if (cached) return cached
+  let pool = scopedWords
+  if (mode === 'cloze') pool = pool.filter((word) => clozeOptions(word).length > 0)
+  if (SAME_POS_MODES.includes(mode)) {
+    // 같은 품사의 오답이 충분한 단어만 문제로 낸다 (문장에서 빠지는 후보를 감안해 cloze는 여유를 둔다)
+    const need = optionCount(mode) + (mode === 'cloze' ? 4 : 0)
+    const byPos = new Map<string, Word[]>()
+    for (const word of scopedWords) for (const key of posKeys(word)) byPos.set(key, [...(byPos.get(key) ?? []), word])
+    pool = pool.filter((word) => {
+      const keys = posKeys(word)
+      if (keys.length === 0) return scopedWords.length > need
+      const mates = new Set<Word>()
+      for (const key of keys) for (const mate of byPos.get(key) ?? []) if (mate.id !== word.id) mates.add(mate)
+      return mates.size >= need
+    })
+  }
+  quizPoolCache.set(mode, pool)
+  return pool
 }
 
 function makeClozeQuestion(answer: Word): QuizQuestion {
-  const cloze = shuffled(clozeOptions(answer))[0]
-  const answerKeys = posKeys(answer)
-  // 보기: 문장에 이미 나온 단어는 빼고, 같은 품사의 단어를 먼저 고른다.
-  const candidates = shuffled(scopedWords).filter((word) => word.id !== answer.id && word.word.toLowerCase() !== answer.word.toLowerCase() && ![...cloze.full.matchAll(buildHighlightPattern(word.word))].length)
-  const samePos = candidates.filter((word) => posKeys(word).some((key) => answerKeys.includes(key)))
-  const distractors = [...samePos, ...candidates.filter((word) => !samePos.includes(word))].slice(0, 4)
-  return { answer, options: shuffled([answer, ...distractors]), cloze }
+  // 보기: 문장에 이미 나온 단어는 빼고, 같은 품사의 단어만 고른다. 후보가 가장 많은 문장을 쓴다.
+  const attempts = shuffled(clozeOptions(answer)).map((cloze) => {
+    const candidates = samePosDistractors(answer, scopedWords, 'cloze').filter((word) => word.word.toLowerCase() !== answer.word.toLowerCase() && ![...cloze.full.matchAll(buildHighlightPattern(word.word))].length)
+    return { cloze, candidates }
+  })
+  const best = attempts.find((item) => item.candidates.length >= optionCount('cloze')) ?? attempts.sort((a, b) => b.candidates.length - a.candidates.length)[0]
+  return { answer, options: shuffled([answer, ...best.candidates.slice(0, optionCount('cloze'))]), cloze: best.cloze }
 }
 
 function makeQuizQuestions(mode: QuizMode, count = settings.quizCounts[mode]): QuizQuestion[] {
@@ -1695,15 +1736,16 @@ function makeQuizQuestions(mode: QuizMode, count = settings.quizCounts[mode]): Q
   if (mode === 'cloze') return answers.map(makeClozeQuestion)
   return answers.map((answer) => {
     const getChoiceText = (word: Word) => choosesMeaning(mode) ? word.meaning : word.word
+    const sameKind = SAME_POS_MODES.includes(mode)
     const seen = new Set([getChoiceText(answer)])
-    const distractors = shuffled(pool).filter((word) => {
+    const distractors = (sameKind ? samePosDistractors(answer, scopedWords, mode) : shuffled(pool).filter((word) => {
       if (word.id === answer.id) return false
       if (answer.group !== undefined && word.group === answer.group) return false
       const choice = getChoiceText(word)
       if (seen.has(choice)) return false
       seen.add(choice)
       return true
-    }).slice(0, mode === 'listen' ? 3 : 4)
+    })).slice(0, mode === 'listen' ? 3 : 4)
     const question: QuizQuestion = { answer, options: shuffled([answer, ...distractors]) }
     if (mode === 'spell') {
       const letters = [...answer.word].map((char, index) => /[a-z]/i.test(char) ? index : -1).filter((index) => index >= 0)
@@ -2074,8 +2116,8 @@ function render() {
     if (studyDeck.length === 0) {
       if (chooserMode === 'all') {
         const nextReview = formatNextReview()
-        emptyTitle.textContent = '아직 복습할 시간이 아니에요'
-        emptyMessage.textContent = nextReview ? `다음 복습 예정: ${nextReview}` : '모든 단어를 학습했어요. 퀴즈로 실력을 확인해 보세요.'
+        emptyTitle.textContent = scopedWords.length === 0 ? '학습 범위에 맞는 단어가 없어요' : '아직 복습할 시간이 아니에요'
+        emptyMessage.textContent = scopedWords.length === 0 ? '학습 범위 탭에서 범위를 넓혀 주세요.' : nextReview ? `다음 복습 예정: ${nextReview}` : '모든 단어를 학습했어요. 퀴즈로 실력을 확인해 보세요.'
       } else if (chooserMode === 'star') {
         emptyTitle.textContent = '필수 암기할 단어가 없어요'
         emptyMessage.textContent = '카드 아래의 별을 눌러 필수 암기로 표시하거나, 외울 별 개수가 선택돼 있는지 확인해 주세요.'
