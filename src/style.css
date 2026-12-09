@@ -671,9 +671,6 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .tile-stats .tile-icon { background: #1f2f3a; color: #9cc6e2; }
 
 /* ── 단어 학습 화면: dls와 같은 카드·버튼 모양 ───────────────── */
-.study .intro .back-button { min-height: 46px; margin: 0 0 12px; padding: 10px 18px 10px 12px; border-radius: 14px; background: #eef3ea; color: #3f6a49; font-size: 17px; font-weight: 700; }
-.study .intro .back-button span { font-size: 20px; }
-:root[data-theme="dark"] .study .intro .back-button { background: #26302a; color: #a9d3b2; }
 .card-top { justify-content: flex-end; min-height: 22px; }
 .card-stage { position: relative; }
 .card-stars { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; gap: 0; z-index: 2; }
@@ -692,3 +689,30 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .mark-hard { border-color: #7a3550; background: #3a2230; color: #f0a3bf; }
 :root[data-theme="dark"] .mark-good { border-color: #2f5f7e; background: #1f3340; color: #9cd0ee; }
 :root[data-theme="dark"] .mark-easy { border-color: #5a4a8a; background: #2b2640; color: #c8b9ee; }
+
+/* ── 홈 구성: dls와 같은 모양 ───────────────── */
+.back-button { min-height: 46px; padding: 10px 18px 10px 12px !important; margin-bottom: 14px !important; font-size: 17px !important; font-weight: 700; border-radius: 14px; background: #eef3ea; color: #3f6a49; }
+.back-button span { font-size: 20px; }
+:root[data-theme="dark"] .back-button { background: #26302a; color: #a9d3b2; }
+.dday-top { margin: 0 0 14px; padding: 11px 14px; display: flex; align-items: baseline; justify-content: center; gap: 4px; border: 1px solid #e3e9df; border-radius: 14px; background: #fffefa; color: #4c5d50; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+:root[data-theme="dark"] .dday-top { border-color: #344239; background: #1b251f; color: #c7d2c9; }
+.daily-goal { padding: 17px; margin-bottom: 17px; }
+.daily-missions { display: grid; gap: 10px; margin-top: 10px; padding-top: 0; border-top: 0; }
+.daily-mission { min-height: 32px; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 7px; color: #6e786c; }
+.daily-mission strong { font-size: 14px; font-weight: 700; }
+.daily-mission small { color: #929a8f; font-size: 12px; font-variant-numeric: tabular-nums; }
+.mission-indicator { width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid #dfe6dc; border-radius: 50%; color: #a4aca0; font-size: 12px; }
+.daily-mission.is-complete .mission-indicator { border-color: #75a77b; background: #eaf4e9; color: #3e8050; }
+.daily-mission.is-complete strong, .daily-mission.is-complete small { color: #4c8056; }
+.goal-mission { row-gap: 6px; }
+.mission-track { grid-column: 2 / -1; height: 9px; overflow: hidden; border-radius: 99px; background: #e8eee5; }
+.mission-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#8bbd8f,#4f8a5b); transition: width .35s ease; }
+.goal-mission.is-complete .mission-track span { background: #3e8050; }
+:root[data-theme="dark"] .mission-track { background: #2a362e; }
+:root[data-theme="dark"] .daily-mission, :root[data-theme="dark"] .daily-mission strong, :root[data-theme="dark"] .daily-mission small { color: #d0ddd2; }
+.home-tiles { gap: 10px; }
+.home-tile { min-height: 66px; padding: 9px 12px; display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: 2px 10px; border-radius: 16px; }
+.home-tile .tile-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; margin: 0; font-size: 19px; }
+.home-tile .tile-title { grid-column: 2; grid-row: 1; font-size: 15px; }
+.home-tile small { grid-column: 2; grid-row: 2; margin-top: 0; font-size: 12px; line-height: 1.35; }
+.home-tile:hover { transform: translateY(-2px); }

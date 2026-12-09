@@ -101,19 +101,18 @@ app.innerHTML = `
       <p class="dad-note-message">사랑하는 석현이에게, 석현이만을 위해 아빠가 영어 단어장 앱을 만들었어. 언제나 싫은 소리 안하고 묵묵히 열심히 공부하는 석현이가 너무 자랑스러워. 앞으로도 파이팅 하자! 사랑하는 아빠가 2026년 11월 30일</p>
     </dialog>
     <section id="category-view" class="category-view" aria-label="학습 홈" hidden>
+      <div id="today-top" class="dday-top" aria-label="오늘 날짜"></div>
       <section class="daily-goal" aria-label="오늘의 학습 목표">
-        <div class="goal-heading"><h2>오늘의 학습 목표</h2><span id="goal-count">0 / 20개</span></div>
-        <div class="goal-track" role="progressbar" aria-label="오늘 학습한 단어" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="goal-fill"></span></div>
-        <p id="goal-caption">오늘의 단어를 학습해 목표를 채워 보세요.</p>
-        <section id="daily-missions" class="daily-missions" aria-label="오늘의 일일 미션"></section>
+        <div class="goal-heading"><h2>오늘의 학습 목표</h2></div>
+        <div id="daily-missions" class="daily-missions" aria-label="오늘의 미션"></div>
       </section>
       <div class="home-tiles" aria-label="학습 메뉴">
-        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">단어 학습</span><small>랜덤 단어로 학습하기</small></button>
-        <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>랜덤 단어로 실력 확인</small></button>
-        <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small>스마트 복습 · 취약 단어 · 필수 암기</small></button>
+        <button class="home-tile tile-today" id="tile-today" type="button"><span class="tile-icon">📖</span><span class="tile-title">단어 학습</span><small id="today-tile-copy"></small></button>
+        <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>100점에 도전</small></button>
+        <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small id="review-tile-copy"></small></button>
         <button class="home-tile tile-exam" id="tile-exam" type="button"><span class="tile-icon">📝</span><span class="tile-title">종합 테스트</span><small id="exam-tile-copy">30문제 · 30분</small></button>
-        <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>두뇌 퍼즐 · 사자성어 · 한자</small></button>
-        <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small>이번 주 기록 · 달력 · 최근 퀴즈</small></button>
+        <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 사자성어 · 한자</small></button>
+        <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small id="stats-tile-copy"></small></button>
       </div>
       <section id="puzzle-view" class="puzzle-view" aria-labelledby="puzzle-title" hidden>
         <button id="puzzle-back" class="back-button" type="button">← 메인 메뉴</button>
@@ -153,6 +152,8 @@ app.innerHTML = `
           </div>
         </div>
       </section>
+      <div id="menu-subview" hidden>
+        <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
         <div class="dashboard-summary-grid">
@@ -174,8 +175,6 @@ app.innerHTML = `
         <section id="daily-history" class="history-panel" hidden><h3>날짜별 학습 단어</h3><div id="daily-history-list" class="history-list"></div></section>
         <section id="quiz-history" class="history-panel" hidden><h3>퀴즈 기록</h3><div id="recent-quiz-history" class="history-list"></div></section>
       </section>
-      <div id="menu-subview" hidden>
-        <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
         <div id="review-subtiles" class="review-subtiles" hidden>
           <button class="home-tile tile-review" id="tile-smart-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
           <button class="home-tile tile-weak" id="tile-weak-review" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
@@ -391,10 +390,6 @@ const calendarGrid = document.querySelector<HTMLDivElement>('#calendar-grid')!
 const calendarTitle = document.querySelector<HTMLHeadingElement>('#calendar-title')!
 const quizLauncher = document.querySelector<HTMLElement>('.quiz-launcher')!
 const menuSubview = document.querySelector<HTMLElement>('#menu-subview')!
-const goalCount = document.querySelector<HTMLSpanElement>('#goal-count')!
-const goalFill = document.querySelector<HTMLSpanElement>('#goal-fill')!
-const goalTrack = document.querySelector<HTMLElement>('.goal-track')!
-const goalCaption = document.querySelector<HTMLParagraphElement>('#goal-caption')!
 const dailyMissions = document.querySelector<HTMLElement>('#daily-missions')!
 const levelTrigger = document.querySelector<HTMLButtonElement>('#level-trigger')!
 const levelDialog = document.querySelector<HTMLDialogElement>('#level-dialog')!
@@ -613,20 +608,40 @@ function claimDailyMission(mission: 'attendanceDays' | 'wordMissionDays' | 'quiz
 
 function renderMissions() {
   const today = localDateKey()
+  const attended = gameState.attendanceDays.includes(today)
   const missions = [
-    { key: 'attendanceDays', title: '출석하기', xp: 5, done: gameState.attendanceDays.includes(today) },
-    { key: 'wordMissionDays', title: '단어 20개 학습하기', xp: 20, done: gameState.wordMissionDays.includes(today) },
-    { key: 'quizMissionDays', title: '퀴즈 20문제 풀기', xp: 20, done: gameState.quizMissionDays.includes(today) },
+    { title: '단어 학습', done: gameState.wordMissionDays.includes(today), value: Math.min(WORD_GOAL, dailyStudyCount()), goal: WORD_GOAL, unit: '개' },
+    { title: '퀴즈', done: gameState.quizMissionDays.includes(today), value: Math.min(QUIZ_GOAL, gameState.quizAnswersByDay[today] ?? 0), goal: QUIZ_GOAL, unit: '문제' },
   ]
-  dailyMissions.replaceChildren(...missions.map((mission) => {
-    const row = document.createElement('div')
-    row.className = `mission-row${mission.done ? ' is-complete' : ''}`
-    const icon = document.createElement('span'); icon.className = 'mission-check'; icon.textContent = mission.done ? '✓' : '○'
-    const title = document.createElement('span'); title.className = 'mission-title'; title.textContent = mission.title
-    const reward = document.createElement('strong'); reward.className = 'mission-reward'; reward.textContent = `+${mission.xp} XP`
-    row.append(icon, title, reward)
+  const attendance = document.createElement('div'); attendance.className = `daily-mission${attended ? ' is-complete' : ''}`
+  const mark = document.createElement('span'); mark.className = 'mission-indicator'; mark.textContent = attended ? '✓' : '○'
+  const title = document.createElement('strong'); title.textContent = '출석하기'
+  const state = document.createElement('small'); state.textContent = attended ? '완료' : '방문하면 완료'
+  attendance.append(mark, title, state)
+  dailyMissions.replaceChildren(attendance, ...missions.map((mission) => {
+    const row = document.createElement('div'); row.className = `daily-mission goal-mission${mission.done ? ' is-complete' : ''}`
+    const indicator = document.createElement('span'); indicator.className = 'mission-indicator'; indicator.textContent = mission.done ? '✓' : '○'
+    const name = document.createElement('strong'); name.textContent = mission.title
+    const progress = document.createElement('small'); progress.textContent = `${mission.value} / ${mission.goal}${mission.unit}`
+    const track = document.createElement('div'); track.className = 'mission-track'; track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', `${mission.title} 진행`)
+    track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', String(mission.goal)); track.setAttribute('aria-valuenow', String(mission.value))
+    const fill = document.createElement('span'); fill.style.width = `${mission.value / mission.goal * 100}%`; track.append(fill)
+    row.append(indicator, name, progress, track)
     return row
   }))
+}
+
+/** 홈 상단: 오늘 날짜와 요일 */
+function renderTodayTop() {
+  document.querySelector<HTMLElement>('#today-top')!.textContent = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })
+}
+
+/** 홈 타일에는 설명 대신 짧은 현황만 보여 준다. */
+function renderTileStatus() {
+  const set = (id: string, text: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = text }
+  set('#today-tile-copy', `오늘 ${dailyStudyCount()}개 학습`)
+  set('#review-tile-copy', `복습 ${scopedWords.filter((word) => isReviewWord(word, 'review')).length}개 · 취약 ${scopedWords.filter((word) => isReviewWord(word, 'weak')).length}개`)
+  set('#stats-tile-copy', `학습한 단어 ${marks.size}개`)
 }
 
 function applyExampleFont() {
@@ -779,6 +794,7 @@ const EXAM_STREAK_ACHIEVEMENTS = [1, 3, 5]
 const EXAM_TOTAL_ACHIEVEMENTS = [5, 10, 20]
 const EXAM_PASS_SCORE = 90
 const WORD_GOAL = 20 // 오늘의 학습 목표(단어 수)
+const QUIZ_GOAL = 20 // 오늘의 학습 목표(퀴즈 문제 수)
 let achievementToastsOn = false // 앱을 열 때 한꺼번에 소급 달성되는 업적은 알림을 띄우지 않는다
 let achievementToastTimer = 0
 
@@ -1392,12 +1408,9 @@ function recordQuizResult(mode: QuizMode, score: number, total: number) {
 }
 
 function renderDailyGoal() {
-  const count = Math.min(20, dailyStudyCount())
-  goalCount.textContent = `${count} / 20개`
-  goalFill.style.width = `${count * 5}%`
-  goalTrack.setAttribute('aria-valuenow', String(count))
-  goalCaption.textContent = count >= 20 ? '오늘의 학습 목표를 달성했어요! 멋져요.' : `오늘 ${20 - count}개를 더 학습하면 목표를 달성해요.`
-  if (count >= 20) claimDailyMission('wordMissionDays', 20)
+  if (dailyStudyCount() >= WORD_GOAL) claimDailyMission('wordMissionDays', 20)
+  renderTodayTop()
+  renderTileStatus()
   renderMissions()
 }
 
@@ -2808,6 +2821,7 @@ async function initialize() {
 initialize().catch((error: unknown) => {
   categoryView.hidden = false
   studyView.hidden = true
-  document.querySelector<HTMLElement>('#goal-caption')!.textContent = '단어 데이터를 불러오지 못했어요. 페이지를 새로고침해 주세요.'
+  document.querySelector<HTMLElement>('#today-tile-copy')!.textContent = '단어를 불러오지 못했어요'
+  statusEl.textContent = '단어 데이터를 불러오지 못했어요. 페이지를 새로고침해 주세요.'
   statusEl.textContent = error instanceof Error ? error.message : '알 수 없는 오류가 발생했습니다.'
 })
