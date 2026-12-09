@@ -576,3 +576,92 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .puzzle-ranking-open,:root[data-theme="dark"] .puzzle-rank-tabs button,:root[data-theme="dark"] .puzzle-rank-list li { border-color: #344239; background: #202b24; color: #cdd7cf; }
 :root[data-theme="dark"] .puzzle-rank-tabs button.is-active { border-color: #5f9467; background: #2a3f2f; color: #d8eadb; }
 :root[data-theme="dark"] .scope-notice b { color: #f1a79f; }
+
+/* 백업 · 복원 / 새 버전 알림 */
+.backup-last { margin: 0 0 10px; color: var(--ink); font-weight: 700; font-size: 13px; }
+.backup-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.backup-button { min-height: 43px; padding: 9px 12px; border: 1px solid #e7e8e0; border-radius: 11px; background: #fff; color: #535b51; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.backup-button.is-primary { border-color: transparent; background: #3f7651; color: #fff; }
+.app-version { margin: -6px 0 78px; text-align: center; color: #a0a69d; font-size: 10px; letter-spacing: .02em; }
+.update-banner { position: fixed; z-index: 30; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100% - 28px), 420px); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px 11px 16px; border-radius: 14px; background: #26402f; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(20, 35, 25, .3); }
+.update-banner[hidden] { display: none; }
+.update-banner button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: #fff; color: #26402f; font: inherit; font-weight: 700; cursor: pointer; }
+:root[data-theme="dark"] .app-version { color: #7f8c82; }
+:root[data-theme="dark"] .backup-button { background: #1b241e; border-color: #2b3730; color: #e2e9e3; }
+:root[data-theme="dark"] .backup-button.is-primary { background: #3f7651; color: #fff; }
+
+/* 예문·해석 글자 크기 (설정 슬라이더) */
+.examples-list { font-size: var(--example-font-size, 13px); }
+.setting-row .range-input { width: min(48%, 220px); flex: 0 1 auto; accent-color: var(--green); }
+
+/* 종합 테스트 */
+.exam-rules{margin:8px 0 12px;padding-left:20px;color:#64705f;font-size:13px;line-height:1.7}
+.exam-attempts{margin:0 0 10px;color:#344438;font-weight:700}
+.exam-heading{margin:22px 0 8px;font-size:15px}
+.exam-chart{padding:12px 8px;border:1px solid #e2e9df;border-radius:14px;background:#fff}
+.exam-chart-svg{width:100%;height:auto;display:block}
+.exam-grid{stroke:#e3e8df;stroke-width:1}
+.exam-axis{fill:#8b9488;font-size:10px}
+.exam-line{stroke:#4f8a5b;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.exam-dot{fill:#fff;stroke:#4f8a5b;stroke-width:2.5}
+.exam-value{fill:#3a5a41;font-size:10px;font-weight:700}
+.exam-empty{margin:0;padding:8px;color:#8b9488;font-size:13px;text-align:center}
+.exam-records{display:grid;gap:6px}
+.exam-record-row{display:grid;grid-template-columns:1fr auto auto 56px;align-items:center;gap:10px;padding:10px 12px;border:1px solid #e6ebe3;border-radius:12px;background:#fff;font-size:13px}
+.exam-record-row small{color:#8b9488}.exam-record-row strong{text-align:right;color:#2f6a3f}
+.exam-timer{margin:0 0 8px;padding:8px 12px;border-radius:12px;background:#eef3ea;color:#3f6a49;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.exam-timer.is-urgent{background:#fbe7e3;color:#a34235}
+:root[data-theme="dark"] .exam-chart,:root[data-theme="dark"] .exam-record-row{border-color:#344239;background:#1b251f}
+:root[data-theme="dark"] .exam-grid{stroke:#344239}:root[data-theme="dark"] .exam-dot{fill:#1b251f}
+:root[data-theme="dark"] .exam-timer{background:#222d26;color:#b8d4bd}:root[data-theme="dark"] .exam-timer.is-urgent{background:#3a2622;color:#f0b5ab}
+:root[data-theme="dark"] .exam-attempts,:root[data-theme="dark"] .exam-record-row strong{color:#b8d4bd}
+.tile-exam .tile-icon{background:#e8eef9;color:#3d5f94}
+.exam-nav { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+.exam-nav .quiz-next, .exam-nav .quiz-home-button { margin: 0; }
+.exam-record-row span { font-weight: 600; }
+.quiz-answer-mark.is-selected { border-color: #8fb996; background: #edf5ea; color: #3f7651; font-weight: 700; }
+.quiz-answer-mark.is-current { box-shadow: 0 0 0 2px #3f7651; }
+:root[data-theme="dark"] .quiz-answer-mark.is-selected { border-color: #4a7a57; background: #1f3326; color: #a9d6b3; }
+
+/* 필수 암기 (별점) */
+.tile-star .tile-icon { background: #fff4d6; color: #c08a12; }
+.card-stars { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+.card-stars[hidden] { display: none; }
+.star-button { width: 44px; height: 40px; border: 0; background: transparent; color: #c9cfc6; font-size: 28px; line-height: 1; cursor: pointer; }
+.star-button.is-on { color: #e0a418; }
+.qwc-stars { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #d9e2d5; }
+.star-scope { margin: 0 0 14px; padding: 12px 14px; border: 1px solid #e5eae2; border-radius: 14px; background: #fff; }
+.star-scope[hidden] { display: none; }
+.star-scope-note { margin: 0 0 8px; color: #7b8578; font-size: 13px; line-height: 1.5; }
+.star-scope-options { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.star-scope-option { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.star-scope-option input { accent-color: #c08a12; }
+:root[data-theme="dark"] .tile-star .tile-icon { background: #3a3220; color: #f0c25a; }
+:root[data-theme="dark"] .star-button { color: #4b564e; }
+:root[data-theme="dark"] .star-button.is-on { color: #f0c25a; }
+:root[data-theme="dark"] .star-scope { background: #1b251f; border-color: #2b3730; }
+:root[data-theme="dark"] .qwc-stars { border-color: #344239; }
+
+/* 업적 */
+.achievement-summary{margin:12px 0 4px;color:#4c5d50;font-size:14px;font-weight:700}
+.achievement-section{margin-top:16px;padding:14px;border:1px solid #e3e9df;border-radius:16px;background:#fff}
+.achievement-section h2{margin:0;color:#344438;font-size:15px}
+.achievement-note{margin:5px 0 0;color:#7d877a;font-size:11px;line-height:1.5}
+.achievement-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:11px}
+.achievement-item{display:grid;justify-items:center;gap:3px;padding:11px 6px;border:1px solid #e6ebe3;border-radius:12px;background:#f7f9f5;color:#8a9387;text-align:center}
+.achievement-item strong{color:#6f7a6c;font-size:12px}
+.achievement-item small{font-size:10px;line-height:1.35}
+.achievement-icon{font-size:22px;line-height:1;filter:grayscale(1);opacity:.55}
+.achievement-item.is-unlocked{border-color:#e0c76a;background:#fff8dc}
+.achievement-item.is-unlocked strong{color:#5d4a14}.achievement-item.is-unlocked small{color:#8a6d1c;font-weight:700}
+.achievement-item.is-unlocked .achievement-icon{filter:none;opacity:1}
+.achievement-toast{position:fixed;z-index:35;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 28px);padding:11px 16px;border-radius:14px;background:#26402f;color:#fff;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(20,35,25,.3)}
+.achievement-toast[hidden]{display:none}
+:root[data-theme="dark"] .achievement-section{border-color:#344239;background:#1b251f}
+:root[data-theme="dark"] .achievement-section h2{color:#e2e9e3}
+:root[data-theme="dark"] .achievement-summary{color:#c7d2c9}
+:root[data-theme="dark"] .achievement-item{border-color:#344239;background:#222e26;color:#9eaaa0}
+:root[data-theme="dark"] .achievement-item strong{color:#b9c6bc}
+:root[data-theme="dark"] .achievement-item.is-unlocked{border-color:#8a7a2c;background:#3a3420}
+:root[data-theme="dark"] .achievement-item.is-unlocked strong{color:#f0dfa0}:root[data-theme="dark"] .achievement-item.is-unlocked small{color:#e6c96e}
+.bottom-nav { grid-template-columns: repeat(4, 1fr); }
