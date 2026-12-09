@@ -669,3 +669,26 @@ body { font-size: 16px; }
 .tile-stats .tile-icon { background: #e8f1f7; color: #3c6d8f; }
 :root[data-theme="dark"] .tile-fun .tile-icon { background: #2d2638; color: #c9b0ee; }
 :root[data-theme="dark"] .tile-stats .tile-icon { background: #1f2f3a; color: #9cc6e2; }
+
+/* ── 단어 학습 화면: dls와 같은 카드·버튼 모양 ───────────────── */
+.study .intro .back-button { min-height: 46px; margin: 0 0 12px; padding: 10px 18px 10px 12px; border-radius: 14px; background: #eef3ea; color: #3f6a49; font-size: 17px; font-weight: 700; }
+.study .intro .back-button span { font-size: 20px; }
+:root[data-theme="dark"] .study .intro .back-button { background: #26302a; color: #a9d3b2; }
+.card-top { justify-content: flex-end; min-height: 22px; }
+.card-stage { position: relative; }
+.card-stars { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; gap: 0; z-index: 2; }
+.card-stars .star-button { width: 34px; height: 30px; font-size: 24px; }
+.mark-controls { gap: 10px; }
+.mark-button { min-height: 92px; gap: 4px; border-width: 1.5px; border-radius: 16px; font-size: 18px; font-weight: 800; }
+.mark-button .mark-symbol { font-size: 26px; line-height: 1; color: inherit; }
+.mark-button small { font-size: 12px; font-weight: 600; }
+.mark-hard { border-color: #f2b2c8; background: #fde6ee; color: #b0305c; }
+.mark-hard small { color: #c4678a; }
+.mark-good { border-color: #9fd0ee; background: #e0f2fc; color: #1d6a9c; }
+.mark-good small { color: #5a9bc3; }
+.mark-easy { border-color: #c8b9ee; background: #eee8fb; color: #6a4fb2; }
+.mark-easy small { color: #907ac8; }
+.mark-button:hover { filter: brightness(.97); transform: none; box-shadow: none; }
+:root[data-theme="dark"] .mark-hard { border-color: #7a3550; background: #3a2230; color: #f0a3bf; }
+:root[data-theme="dark"] .mark-good { border-color: #2f5f7e; background: #1f3340; color: #9cd0ee; }
+:root[data-theme="dark"] .mark-easy { border-color: #5a4a8a; background: #2b2640; color: #c8b9ee; }

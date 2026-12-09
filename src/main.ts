@@ -245,21 +245,25 @@ app.innerHTML = `
         <span id="category" class="category"></span>
       </div>
       <div id="flashcard-shell" class="flashcard-shell">
+        <div class="card-stage">
         <button id="flashcard" class="flashcard" type="button" aria-expanded="false" aria-label="단어 카드. 눌러서 뜻 보기">
           <span class="flashcard-inner">
             <span class="flashcard-face flashcard-front">
-              <span class="card-top"><span class="card-dot"></span><span id="card-hint">터치해서 뜻 보기</span><span id="importance-badge" class="importance-badge" hidden></span></span>
+              <span class="card-top"><span id="importance-badge" class="importance-badge" hidden></span></span>
               <span class="card-content"><span id="word" class="word">잠시만요</span></span>
+              <span id="front-pos" class="back-meta back-pos"></span>
+              <span id="front-source" class="back-meta back-source"></span>
             </span>
             <span class="flashcard-face flashcard-back" aria-hidden="true">
               <span id="back-word" class="back-word"></span>
               <span id="meaning" class="meaning" hidden></span>
-              <span class="back-hint">터치해서 단어 보기</span>
               <span id="back-pos" class="back-meta back-pos"></span>
               <span id="back-source" class="back-meta back-source"></span>
             </span>
           </span>
         </button>
+        <div id="card-stars" class="card-stars" hidden></div>
+        </div>
         <section id="examples-panel" class="examples-panel" aria-label="단어 예시" hidden>
           <div class="examples-heading"><span>예문</span><span id="examples-count"></span></div>
           <ol id="examples-list" class="examples-list"></ol>
@@ -267,10 +271,9 @@ app.innerHTML = `
       </div>
       <div class="study-tools">
         <button id="speak" class="tool-button" type="button" aria-label="단어 발음 듣기"><span aria-hidden="true">◖)))</span> 발음 듣기</button>
-        <button id="examples-toggle" class="tool-button" type="button" aria-expanded="false" aria-controls="examples-panel"><span aria-hidden="true">☰</span> 예시 보기</button>
+        <button id="examples-toggle" class="tool-button" type="button" aria-expanded="false" aria-controls="examples-panel"><span aria-hidden="true">☰</span> 예문 보기</button>
       </div>
       <p id="speech-feedback" class="speech-feedback" aria-live="polite"></p>
-      <div id="card-stars" class="card-stars" hidden></div>
       <div id="mark-controls" class="mark-controls" aria-label="학습 결과 표시">
         <button class="mark-button mark-hard" data-mark="hard" type="button"><span class="mark-symbol" aria-hidden="true">⚡</span><span>어려움</span><small>10분 후</small></button>
         <button class="mark-button mark-good" data-mark="good" type="button"><span class="mark-symbol" aria-hidden="true">✓</span><span>좋음</span><small>1일 후</small></button>
@@ -364,7 +367,8 @@ const backWordEl = document.querySelector<HTMLSpanElement>('#back-word')!
 const meaningEl = document.querySelector<HTMLSpanElement>('#meaning')!
 const counterEl = document.querySelector<HTMLSpanElement>('#counter')!
 const categoryEl = document.querySelector<HTMLSpanElement>('#category')!
-const hintEl = document.querySelector<HTMLSpanElement>('#card-hint')!
+const frontPosEl = document.querySelector<HTMLSpanElement>('#front-pos')!
+const frontSourceEl = document.querySelector<HTMLSpanElement>('#front-source')!
 const statusEl = document.querySelector<HTMLParagraphElement>('#status')!
 const speakButton = document.querySelector<HTMLButtonElement>('#speak')!
 const speechFeedback = document.querySelector<HTMLParagraphElement>('#speech-feedback')!
@@ -442,7 +446,6 @@ dashboardRecentQuizzes.tabIndex = 0
 const learnedSummaryToggle = document.querySelector<HTMLButtonElement>('#learned-summary-toggle')!
 const quizSummaryToggle = document.querySelector<HTMLButtonElement>('#quiz-summary-toggle')!
 const flashcardShell = document.querySelector<HTMLDivElement>('#flashcard-shell')!
-const pageTitle = document.querySelector<HTMLHeadingElement>('#page-title')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
 const cardContent = document.querySelector<HTMLElement>('.card-content')!
 const reviewSubtiles = document.querySelector<HTMLElement>('#review-subtiles')!
@@ -486,6 +489,7 @@ let studying = false // 학습 화면이 열려 있는지
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
+let meaningSeen = false // 현재 카드를 한 번이라도 뒤집어 뜻을 봤는지 (뜻을 본 뒤에야 해석·별점·학습 버튼이 나온다)
 let marks = new Map<number, LearningRecord>()
 let studyDeck: StudyCard[] = []
 let scheduledReviewIds = new Set<number>()
@@ -503,7 +507,6 @@ let quizComplete = false
 let quizResultRecorded = false
 let quizXpAwarded = false
 let chooserMode: 'all' | 'review' | 'weak' | 'star' = 'all'
-let selectedStudyDate = new Date()
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 let listenAutoPlayedIndex = -1
 let exampleTranslations = loadExampleTranslations()
@@ -1537,7 +1540,6 @@ function renderCalendar() {
 function startStudy(mode: 'all' | 'review' | 'weak' | 'star' = 'all') {
   chooserMode = mode
   studying = true
-  selectedStudyDate = new Date()
   currentIndex = 0
   if (mode === 'all') studyDeck = buildStudyDeck()
   else {
@@ -1545,7 +1547,7 @@ function startStudy(mode: 'all' | 'review' | 'weak' | 'star' = 'all') {
     studyDeck = (mode === 'star' ? pool : pool.slice(0, 20)).map((word) => ({ word, review: true }))
   }
   scheduledReviewIds = new Set(studyDeck.map((item) => item.word.id))
-  revealed = false; examplesVisible = false; categoryView.hidden = true; studyView.hidden = false
+  revealed = false; meaningSeen = false; examplesVisible = false; categoryView.hidden = true; studyView.hidden = false
   render()
   const firstCard = studyDeck[0]
   if (firstCard && settings.autoShowExamples) { examplesVisible = true; render() }
@@ -2064,8 +2066,8 @@ function render() {
   progressRow.hidden = !hasCard
   flashcardShell.hidden = !hasCard
   document.querySelector<HTMLElement>('.study-tools')!.hidden = !hasCard
-  speechFeedback.hidden = !hasCard
-  markControls.hidden = !hasCard
+  speechFeedback.hidden = true // dls처럼 발음 재생 안내 문구는 보여 주지 않는다
+  markControls.hidden = !hasCard || !meaningSeen
   cardStarsEl.hidden = true
   emptyState.hidden = hasCard
   if (!current) {
@@ -2087,7 +2089,6 @@ function render() {
     }
     return
   }
-  pageTitle.textContent = '오늘의 단어 학습'
   wordEl.textContent = current.word
   fitWordToCard()
   meaningEl.textContent = current.meaning
@@ -2096,23 +2097,26 @@ function render() {
   fitMeaningToCard()
   backPosEl.textContent = posLabel(current)
   backSourceEl.textContent = sourceLabel(current)
+  frontPosEl.textContent = posLabel(current)
+  frontSourceEl.textContent = sourceLabel(current)
   flashcard.classList.toggle('is-revealed', revealed)
   flashcard.setAttribute('aria-expanded', String(revealed))
   flashcard.setAttribute('aria-label', `${current.word}. ${revealed ? `뜻: ${current.meaning}. 눌러서 숨기기` : '눌러서 뜻 보기'}`)
   flashcard.querySelector<HTMLElement>('.flashcard-front')!.setAttribute('aria-hidden', String(revealed))
   flashcard.querySelector<HTMLElement>('.flashcard-back')!.setAttribute('aria-hidden', String(!revealed))
-  hintEl.textContent = revealed ? '터치해서 단어만 보기' : '터치해서 뜻 보기'
-  counterEl.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(studyDeck.length).padStart(2, '0')}`
-  categoryEl.textContent = `${selectedStudyDate.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })}${chooserMode === 'star' ? ' · 필수 암기' : studyCard.review ? ' · 복습' : ''}`
+  // 좌측 상단: 오늘 학습한 단어 수 / 우측 상단: 남은 단어 수 (복습 세션은 진행 순서와 세션 이름)
+  const left = studyDeck.length - currentIndex
+  counterEl.textContent = chooserMode === 'all' ? `오늘 ${dailyStudyCount()}개 학습` : `${String(currentIndex + 1).padStart(2, '0')} / ${String(studyDeck.length).padStart(2, '0')}`
+  categoryEl.textContent = chooserMode === 'all' ? `남은 단어 ${left}개` : chooserMode === 'review' ? '스마트 복습' : chooserMode === 'weak' ? '취약 단어' : `필수 암기 · 남은 ${left}개`
   renderStarRating(cardStarsEl, current)
-  cardStarsEl.hidden = !revealed // 뜻 면(뒷면)에서만 별점을 보여 준다
+  cardStarsEl.hidden = !meaningSeen || !revealed // 뜻 면(뒷면)에서만 별점을 보여 준다
   const importance = current.importance
   const importanceLevel = importance === 1 ? 'a' : importance === 2 ? 'b' : importance === 3 ? 'c' : ''
   importanceBadge.textContent = importanceLevel ? `${importanceLevel.toUpperCase()} · ${importance === 1 ? '중요' : importance === 2 ? '보통' : '낮음'}` : ''
   importanceBadge.hidden = !importanceLevel
   importanceBadge.className = `importance-badge${importanceLevel ? ` importance-${importanceLevel}` : ''}`
-  const examples = current.examples?.filter((example) => example.trim()) ?? []
-  examplesList.replaceChildren(...examples.map((example) => {
+  const examples = (current.examples ?? []).map((example, index) => ({ example, korean: current.exampleMeanings?.[index]?.trim() ?? '' })).filter((item) => item.example.trim())
+  examplesList.replaceChildren(...examples.map(({ example, korean }) => {
     const item = document.createElement('li')
     item.className = 'example-item'
     const sentence = document.createElement('div')
@@ -2130,17 +2134,25 @@ function render() {
     const translateButton = document.createElement('button')
     translateButton.className = 'example-action'
     translateButton.type = 'button'
-    translateButton.textContent = '번역 보기'
-    translateButton.setAttribute('aria-expanded', 'false')
+    translateButton.textContent = meaningSeen ? '번역 숨기기' : '번역 보기'
+    translateButton.setAttribute('aria-expanded', String(meaningSeen))
+    translateButton.hidden = !meaningSeen // 카드를 뒤집어 뜻을 보기 전에는 해석(번역)을 볼 수 없다
     const translation = document.createElement('p')
     translation.className = 'example-translation'
-    translation.hidden = true
+    translation.hidden = !meaningSeen
+    if (meaningSeen) {
+      if (korean) translation.textContent = korean
+      else void loadExampleTranslation(example, translation, translateButton)
+    }
     translateButton.addEventListener('click', async () => {
       const willShow = translation.hidden
       translation.hidden = !willShow
       translateButton.textContent = willShow ? '번역 숨기기' : '번역 보기'
       translateButton.setAttribute('aria-expanded', String(willShow))
-      if (willShow) await loadExampleTranslation(example, translation, translateButton)
+      if (willShow && !translation.textContent) {
+        if (korean) translation.textContent = korean
+        else await loadExampleTranslation(example, translation, translateButton)
+      }
     })
     actions.append(readButton, translateButton)
     item.append(sentence, actions, translation)
@@ -2149,7 +2161,7 @@ function render() {
   examplesCount.textContent = `${examples.length}개`
   examplesToggle.disabled = examples.length === 0
   examplesToggle.setAttribute('aria-expanded', String(examplesVisible))
-  examplesToggle.innerHTML = `<span aria-hidden="true">☰</span> ${examplesVisible ? '예시 숨기기' : '예시 보기'}`
+  examplesToggle.innerHTML = `<span aria-hidden="true">☰</span> ${examplesVisible ? '예문 숨기기' : meaningSeen ? '예문과 해석' : '예문 보기'}`
   examplesPanel.hidden = !examplesVisible || examples.length === 0
 }
 
@@ -2163,6 +2175,7 @@ function moveTo(index: number) {
   }
   currentIndex = index
   revealed = false
+  meaningSeen = false
   examplesVisible = false
   window.speechSynthesis?.cancel()
   render()
@@ -2192,6 +2205,7 @@ backCategoriesButton.addEventListener('click', () => {
   studying = false
   currentIndex = 0
   revealed = false
+  meaningSeen = false
   examplesVisible = false
   window.speechSynthesis?.cancel()
   returnToMenu()
@@ -2286,6 +2300,7 @@ flashcard.addEventListener('click', () => {
   const current = studyDeck[currentIndex]?.word
   if (!current) return
   revealed = !revealed
+  if (revealed) meaningSeen = true
   render()
   statusEl.textContent = revealed ? `뜻: ${current.meaning}` : '뜻을 숨겼습니다.'
 })
