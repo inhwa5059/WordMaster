@@ -665,3 +665,7 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .achievement-item.is-unlocked{border-color:#8a7a2c;background:#3a3420}
 :root[data-theme="dark"] .achievement-item.is-unlocked strong{color:#f0dfa0}:root[data-theme="dark"] .achievement-item.is-unlocked small{color:#e6c96e}
 .bottom-nav { grid-template-columns: repeat(4, 1fr); }
+.tile-fun .tile-icon { background: #f3ecfa; color: #7b5ca6; }
+.tile-stats .tile-icon { background: #e8f1f7; color: #3c6d8f; }
+:root[data-theme="dark"] .tile-fun .tile-icon { background: #2d2638; color: #c9b0ee; }
+:root[data-theme="dark"] .tile-stats .tile-icon { background: #1f2f3a; color: #9cc6e2; }

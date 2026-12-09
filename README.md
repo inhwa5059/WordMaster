@@ -23,7 +23,7 @@ python scripts/build_word_basic.py            # data/word_basic.xlsx -> public/w
 python scripts/build_word_basic.py --strict   # 경고가 있어도 실패 처리
 ```
 
-엑셀 열: `Uid, Word, Class, Meaning, Example1, Example1Meaning, Example2, Example2Meaning, Day, Importance, Book`
-(`Day`가 앱의 학습 카테고리가 되므로 모든 행에 숫자 `Day`가 필요합니다.)
+엑셀 열: `Uid, Word, Class, Meaning, Example1, Example1Meaning, Example2, Example2Meaning, Importance, Book`
+(Day 구분 없이 전체 단어가 랜덤으로 출제됩니다.)
 
 > 이전 prototype 샘플(`data/words.xlsx`, `public/words.json`, `scripts/build_data.py`)은 더 이상 앱에서 사용하지 않습니다.

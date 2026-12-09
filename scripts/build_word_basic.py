@@ -10,13 +10,15 @@
 필요 패키지: openpyxl
 
 엑셀 열 (헤더 이름으로 읽으므로 열 순서는 바뀌어도 되고, 대소문자는 구분하지 않음):
-    Uid, Word, Class, Meaning, Example1, Example1Meaning, Example2, Example2Meaning, Day, Importance, Book
+    Uid, Word, Meaning, Class, Example1, Example1Meaning, Example2, Example2Meaning, Importance, Book
+
+    Importance는 상/중/하(또는 1~5 숫자)를 받아요: 상=1, 중=2, 하=3.
 
 JSON 필드 대응:
     Uid -> id            Word -> word          Class -> pos          Meaning -> meaning
     Example1/2 -> examples (비어 있지 않은 예문만)
     Example1/2Meaning -> exampleMeanings (examples와 같은 순서·같은 길이)
-    Day -> category (앱의 학습 카테고리, 문자열 숫자)    Importance -> importance    Book -> book
+    Importance -> importance    Book -> book
 """
 from __future__ import annotations
 
@@ -35,13 +37,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_IN = ROOT / "data" / "word_basic.xlsx"
 DEFAULT_OUT = ROOT / "public" / "word_basic.json"
 
-REQUIRED = ["Uid", "Word", "Meaning", "Day"]
+REQUIRED = ["Uid", "Word", "Meaning"]
 EXAMPLE_PAIRS = [("Example1", "Example1Meaning"), ("Example2", "Example2Meaning")]
 OPTIONAL = ["Class", "Importance", "Book"] + [c for pair in EXAMPLE_PAIRS for c in pair]
 KNOWN = REQUIRED + OPTIONAL
 CANONICAL = {name.casefold(): name for name in KNOWN}  # 헤더 대소문자 무시용
 
 DEFAULT_IMPORTANCE = 3  # 비어 있을 때 기본값
+IMPORTANCE_LABELS = {"상": 1, "중": 2, "하": 3}
 
 
 class Report:
@@ -77,15 +80,6 @@ def to_int(v):
         return int(v) if float(v).is_integer() else None
     s = clean_text(v)
     return int(s) if re.fullmatch(r"\d+", s) else None
-
-
-def to_day(v):
-    """1, 1.0, '01', 'Day 1' -> int. 숫자를 찾을 수 없으면 None."""
-    n = to_int(v)
-    if n is not None:
-        return n
-    m = re.search(r"\d+", clean_text(v))
-    return int(m.group()) if m else None
 
 
 def read_rows(path: Path, sheet: str | None):
@@ -126,7 +120,6 @@ def build(path: Path, sheet: str | None):
         uid = to_int(cell(row, "Uid"))
         word = clean_text(cell(row, "Word"))
         meaning = clean_text(cell(row, "Meaning"))
-        day = to_day(cell(row, "Day"))
 
         if uid is None:
             rep.error(n, f"Uid가 없거나 숫자가 아닙니다 ({cell(row, 'Uid')!r})")
@@ -138,10 +131,7 @@ def build(path: Path, sheet: str | None):
             rep.error(n, "Word가 비어 있습니다")
         if not meaning:
             rep.error(n, "Meaning이 비어 있습니다")
-        if day is None:
-            # 앱은 Day로 학습 카테고리를 만들기 때문에, Day가 없으면 학습 화면에서 단어에 접근할 수 없다
-            rep.error(n, f"Day가 없거나 숫자를 읽을 수 없습니다 ({cell(row, 'Day')!r})")
-        if uid is None or not word or not meaning or day is None:
+        if uid is None or not word or not meaning:
             continue
 
         key = word.casefold()
@@ -166,7 +156,7 @@ def build(path: Path, sheet: str | None):
             example_meanings.append(ko)
 
         raw_imp = cell(row, "Importance")
-        importance = to_int(raw_imp)
+        importance = IMPORTANCE_LABELS.get(clean_text(raw_imp)) or to_int(raw_imp)
         if importance is None:
             if clean_text(raw_imp):
                 rep.warn(n, f"Importance 값을 읽을 수 없어 {DEFAULT_IMPORTANCE}로 대체: {raw_imp!r}")
@@ -183,7 +173,6 @@ def build(path: Path, sheet: str | None):
                 "examples": examples,
                 "exampleMeanings": example_meanings,
                 "importance": importance,
-                "category": str(day),
                 "book": clean_text(cell(row, "Book")),
             }
         )
@@ -218,7 +207,6 @@ def main() -> int:
     out = {
         "version": data_version,
         "count": len(words),
-        "categories": sorted({w["category"] for w in words}, key=int),
         "books": sorted({w["book"] for w in words if w["book"]}),
         "words": words,
     }
