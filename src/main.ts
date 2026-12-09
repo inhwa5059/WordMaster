@@ -47,7 +47,8 @@ const GAME_STATE_KEY = 'wordmaster.game-state.v1'
 const SCOPE_KEY = 'wordmaster.scope.v1'
 const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
 // 레벨별 공룡 이미지가 준비되면 각 값을 `${import.meta.env.BASE_URL}img/level-novice.png` 등으로 바꾸세요.
-const DINO_STAGE_IMAGES = { novice: BASE_DINO_IMAGE, apprentice: BASE_DINO_IMAGE, skilled: BASE_DINO_IMAGE, master: BASE_DINO_IMAGE }
+/** 3레벨마다 칭호와 공룡 그림이 바뀐다 (public/img/level/1~10.svg) */
+const LEVEL_TITLES = ['길 잃은 루키', '알파벳 견습 마법사', '스펠링 수습 기사', '보카 모험가', '그래머 레인저', '센텐스 소서러', '어휘의 팔라딘', '워드 아크메이지', '잉글리시 드래곤 슬레이어', '전설의 워드 마스터']
 type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; exampleFontSize: number; quizCounts: Record<QuizMode, number> }
 const EXAMPLE_FONT = { min: 13, max: 26 }
 const clampExampleFont = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.min(EXAMPLE_FONT.max, Math.max(EXAMPLE_FONT.min, Math.round(value))) : EXAMPLE_FONT.min
@@ -74,19 +75,20 @@ app.innerHTML = `
   </section>
   <main class="shell">
     <header class="topbar">
-      <a class="brand" href="./" aria-label="석현이의 단어 공부장 홈"><span class="brand-mark">S</span><span class="brand-name">석현이의 단어 공부장</span></a>
+      <div class="topbar-brand">
+        <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog"><img src="${BASE_DINO_IMAGE}" alt="영어 단어를 공부하는 귀여운 공룡" /></button>
+        <a class="brand" href="./" aria-label="석현이의 English 홈"><span class="brand-name">석현이의 English</span></a>
+      </div>
       <div class="topbar-actions">
         <button id="level-trigger" class="level-trigger" type="button" aria-label="레벨과 경험치 확인" aria-haspopup="dialog">
-          <span id="level-trigger-title">Lv. 1 초보</span><span class="mini-xp-track"><i id="level-trigger-fill"></i></span><small id="level-trigger-xp">0 / 50 XP</small>
+          <span id="level-trigger-title">Lv. 1</span><span class="mini-xp-track"><i id="level-trigger-fill"></i></span><small id="level-trigger-xp">0 / 50 XP</small>
         </button>
-        <button id="dad-note-trigger" class="mascot-trigger" type="button" aria-label="아빠의 응원 편지 보기" aria-haspopup="dialog">
-          <img id="header-dino" src="${BASE_DINO_IMAGE}" alt="영어 단어를 공부하는 귀여운 공룡" />
-        </button>
+        <img id="header-dino" class="header-avatar" src="${import.meta.env.BASE_URL}img/level/1.svg" alt="" />
       </div>
     </header>
     <dialog id="level-dialog" class="level-dialog" aria-labelledby="level-dialog-title">
       <button id="level-dialog-close" class="dialog-close" type="button" aria-label="닫기">×</button>
-      <img id="level-dialog-dino" class="level-dialog-dino" src="${BASE_DINO_IMAGE}" alt="레벨에 따라 성장하는 공룡" />
+      <img id="level-dialog-dino" class="level-dialog-dino" src="${import.meta.env.BASE_URL}img/level/1.svg" alt="레벨에 따라 성장하는 공룡" />
       <p class="eyebrow">나의 모험</p>
       <h2 id="level-dialog-title">레벨 1 · 초보</h2>
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
@@ -558,19 +560,9 @@ function levelInfo() {
   return { level, progressXp, nextLevelXp }
 }
 
-function levelTitle(level: number) {
-  if (level >= 20) return '마스터'
-  if (level >= 11) return '숙련'
-  if (level >= 6) return '견습'
-  return '초보'
-}
-
-function levelImage(level: number) {
-  if (level >= 20) return DINO_STAGE_IMAGES.master
-  if (level >= 11) return DINO_STAGE_IMAGES.skilled
-  if (level >= 6) return DINO_STAGE_IMAGES.apprentice
-  return DINO_STAGE_IMAGES.novice
-}
+function levelTier(level: number) { return Math.min(LEVEL_TITLES.length, Math.floor((level - 1) / 3) + 1) }
+function levelTitle(level: number) { return LEVEL_TITLES[levelTier(level) - 1] }
+function levelImage(level: number) { return `${import.meta.env.BASE_URL}img/level/${levelTier(level)}.svg` }
 
 function renderGameProfile() {
   const { level, progressXp, nextLevelXp } = levelInfo()
@@ -585,8 +577,8 @@ function renderGameProfile() {
   levelDialogProgress.textContent = `다음 레벨까지 ${nextLevelXp - progressXp} XP (${progressXp} / ${nextLevelXp})`
   const progressBar = levelDialogFill.parentElement!
   progressBar.setAttribute('aria-valuemin', '0'); progressBar.setAttribute('aria-valuemax', String(nextLevelXp)); progressBar.setAttribute('aria-valuenow', String(progressXp))
-  headerDino.src = image; headerDino.onerror = () => { headerDino.src = BASE_DINO_IMAGE }
-  levelDialogDino.src = image; levelDialogDino.onerror = () => { levelDialogDino.src = BASE_DINO_IMAGE }
+  headerDino.src = image; headerDino.alt = `${title} (레벨 ${level})`
+  levelDialogDino.src = image; levelDialogDino.alt = `${title} (레벨 ${level})`
 }
 
 function awardXp(amount: number): number {

@@ -716,3 +716,17 @@ body { font-size: 16px; }
 .home-tile .tile-title { grid-column: 2; grid-row: 1; font-size: 15px; }
 .home-tile small { grid-column: 2; grid-row: 2; margin-top: 0; font-size: 12px; line-height: 1.35; }
 .home-tile:hover { transform: translateY(-2px); }
+
+/* ── 헤더: 좌측 공룡 + 석현이의 English / 우측 레벨 · 칭호 아바타 ───────────────── */
+.topbar-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar-brand .mascot-trigger { margin-right: 0; }
+.header-avatar { display: block; width: 46px; height: 46px; flex: 0 0 auto; object-fit: cover; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 3px 12px rgba(40,59,41,.14); }
+.level-trigger { width: 150px; }
+.level-trigger > span:first-child { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.level-dialog-dino { width: 132px; height: 132px; border-radius: 50%; }
+@media (max-width: 520px) {
+  .brand-name { font-size: 14px; }
+  .level-trigger { width: 128px; }
+  .level-trigger > span:first-child { font-size: 11px; }
+  .header-avatar { width: 40px; height: 40px; }
+}
