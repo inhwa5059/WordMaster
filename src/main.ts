@@ -4,6 +4,7 @@ import { HANJA_ITEMS, IDIOM_ITEMS } from './quiz-data.ts'
 import { EXAM_DAILY_LIMIT, EXAM_KEY, EXAM_MINUTES, EXAM_QUESTIONS, buildExamChart, emptyExamStore, formatExamDate, loadExamStore, saveExamStore } from './exam.ts'
 import type { ExamStore } from './exam.ts'
 import { LAST_BACKUP_KEY, createFullBackup, parseFullBackup, restoreFullBackup } from './backup.ts'
+import { RADIO_STATS_KEY, RADIO_URL, RADIO_XP_SECONDS, RADIO_XP, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds, type RadioStats } from './radio.ts'
 import { IMPORTANCE_LABELS, POS_CATEGORIES, SCOPE_GROUPS, emptyExclusions, isInScope, normalizeExclusions, posKeys, posLabel, sourceLabel, type ScopeExclusions, type ScopeGroup } from './scope.ts'
 
 type Word = {
@@ -94,7 +95,7 @@ app.innerHTML = `
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
-      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
@@ -113,6 +114,7 @@ app.innerHTML = `
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>100점에 도전</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small id="review-tile-copy"></small></button>
         <button class="home-tile tile-exam" id="tile-exam" type="button"><span class="tile-icon">📝</span><span class="tile-title">종합 테스트</span><small id="exam-tile-copy">30문제 · 30분</small></button>
+        <button class="home-tile tile-listening" id="tile-listening" type="button"><span class="tile-icon">🎧</span><span class="tile-title">청해</span><small id="listening-tile-copy"></small></button>
         <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 사자성어 · 한자</small></button>
         <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small id="stats-tile-copy"></small></button>
       </div>
@@ -154,6 +156,22 @@ app.innerHTML = `
           </div>
         </div>
       </section>
+      <section id="radio-view" class="radio-view" aria-labelledby="radio-title" hidden>
+        <button id="radio-back" class="back-button" type="button">← 청해</button>
+        <div class="intro"><h1 id="radio-title">인터넷 라디오</h1><p class="subtitle">Slow English FM 영어 방송을 들으며 귀를 열어요.</p></div>
+        <section class="radio-player" aria-label="라디오 플레이어">
+          <div class="radio-status-row"><span id="radio-dot" class="radio-dot" aria-hidden="true"></span><strong id="radio-status" aria-live="polite">정지됨</strong></div>
+          <button id="radio-toggle" class="radio-toggle" type="button">▶ 재생</button>
+          <p id="radio-error" class="radio-error" role="alert" hidden></p>
+          <div class="radio-next"><div id="radio-progress" class="radio-progress" role="progressbar" aria-label="다음 경험치까지 청취 시간" aria-valuemin="0" aria-valuemax="${RADIO_XP_SECONDS}" aria-valuenow="0"><span id="radio-progress-fill"></span></div><small id="radio-progress-text"></small></div>
+          <p id="radio-xp-note" class="radio-xp-note" aria-live="polite"></p>
+        </section>
+        <section class="radio-stats" aria-label="청취 시간 통계"><h2>청취 시간</h2>
+          <div class="radio-stat-grid"><div><small>오늘</small><strong id="radio-stat-today">0초</strong></div><div><small>이번 주</small><strong id="radio-stat-week">0초</strong></div><div><small>누적</small><strong id="radio-stat-total">0초</strong></div></div>
+          <p class="radio-note">실제로 소리가 재생된 시간만 집계해요. 일시정지·버퍼링·오류로 멈춘 시간은 빠지고, 10분이 안 된 시간은 다음 청취에 이어서 쌓여요. 일시정지 후 다시 재생하면 현재 방송에 바로 연결돼요.</p>
+          <p class="radio-note">방송 제공: Slow English FM</p>
+        </section>
+      </section>
       <div id="menu-subview" hidden>
         <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
@@ -181,6 +199,9 @@ app.innerHTML = `
           <button class="home-tile tile-review" id="tile-smart-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
           <button class="home-tile tile-weak" id="tile-weak-review" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
           <button class="home-tile tile-star" id="tile-star-review" type="button"><span class="tile-icon">★</span><span class="tile-title">필수 암기</span><small id="star-review-copy">별점을 준 단어</small></button>
+        </div>
+        <div id="listen-subtiles" class="review-subtiles" hidden>
+          <button class="home-tile tile-listening" id="listening-radio" type="button"><span class="tile-icon">📻</span><span class="tile-title">인터넷 라디오</span><small id="radio-tile-copy">Slow English FM 라이브</small></button>
         </div>
         <div id="fun-subtiles" class="review-subtiles" hidden>
           <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>네모네모로직</small></button>
@@ -487,8 +508,8 @@ let studying = false // 학습 화면이 열려 있는지
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
-let lastSubview: 'quiz' | 'review' | 'fun' | null = null // 학습·퀴즈·퍼즐을 연 상위 메뉴 (뒤로 가면 여기로 돌아간다)
-const SUBVIEW_NAMES = { quiz: '퀴즈 도전', review: '복습', fun: '기타 즐길 거리' } as const
+let lastSubview: 'quiz' | 'review' | 'fun' | 'listen' | null = null // 학습·퀴즈·퍼즐을 연 상위 메뉴 (뒤로 가면 여기로 돌아간다)
+const SUBVIEW_NAMES = { quiz: '퀴즈 도전', review: '복습', fun: '기타 즐길 거리', listen: '청해' } as const
 let meaningSeen = false // 현재 카드를 한 번이라도 뒤집어 뜻을 봤는지 (뜻을 본 뒤에야 해석·별점·학습 버튼이 나온다)
 let marks = new Map<number, LearningRecord>()
 let studyDeck: StudyCard[] = []
@@ -635,6 +656,7 @@ function renderTileStatus() {
   const set = (id: string, text: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = text }
   set('#today-tile-copy', `오늘 ${dailyStudyCount()}개 학습`)
   set('#review-tile-copy', `복습 ${scopedWords.filter((word) => isReviewWord(word, 'review')).length}개 · 취약 ${scopedWords.filter((word) => isReviewWord(word, 'weak')).length}개`)
+  set('#listening-tile-copy', radioState === 'playing' || radioState === 'buffering' ? '● 라디오 재생 중' : `오늘 ${formatDuration(radioStats.byDay[localDateKey()] ?? 0)} 청취`)
   set('#stats-tile-copy', `학습한 단어 ${marks.size}개`)
 }
 
@@ -709,7 +731,8 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
       gameState = { totalXp: 0, attendanceDays: [], wordMissionDays: [], quizMissionDays: [], quizAnswersByDay: {}, achievements: {} }
       localStorage.removeItem(GAME_STATE_KEY)
       examStore = emptyExamStore(); localStorage.removeItem(EXAM_KEY)
-      stars = {}; localStorage.removeItem(STARS_KEY)
+      radioStats = emptyRadioStats(); localStorage.removeItem(RADIO_STATS_KEY)
+    stars = {}; localStorage.removeItem(STARS_KEY)
     }
   } catch { statusEl.textContent = '일부 데이터를 초기화하지 못했습니다.' }
   renderDailyGoal(); renderDashboard(); renderCalendar(); render()
@@ -1223,6 +1246,7 @@ document.querySelector<HTMLButtonElement>('#update-banner-reload')!.addEventList
 renderAppVersion()
 void checkForUpdate()
 window.setInterval(() => { void checkForUpdate() }, UPDATE_CHECK_MS)
+window.setInterval(radioTick, 1000)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkForUpdate() })
 
 // ---- 학습 범위 (Book / 품사 / Day / 중요도) ----
@@ -2078,6 +2102,7 @@ function returnToMenu() {
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
   document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
+  document.querySelector<HTMLElement>('#radio-view')!.hidden = true
   document.querySelector<HTMLElement>('#exam-view')!.hidden = true
   document.querySelector<HTMLElement>('#achievements-view')!.hidden = true
   stopPuzzleTimer()
@@ -2276,12 +2301,12 @@ startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 startClozeQuizButton.addEventListener('click', () => startQuiz('cloze'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => startStudy('all'))
-type Subview = 'quiz' | 'review' | 'fun' | 'stats'
+type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'stats'
 
 /** 학습·퀴즈·퍼즐 화면의 뒤로 가기 버튼 이름을 상위 메뉴 이름으로 맞춘다. */
 function updateBackLabels() {
   const name = lastSubview ? SUBVIEW_NAMES[lastSubview] : '메인 메뉴'
-  for (const button of [backCategoriesButton, quizHomeButton, document.querySelector<HTMLButtonElement>('#puzzle-back')!]) button.innerHTML = `<span aria-hidden="true">←</span> ${name}`
+  for (const button of [backCategoriesButton, quizHomeButton, document.querySelector<HTMLButtonElement>('#puzzle-back')!, document.querySelector<HTMLButtonElement>('#radio-back')!]) button.innerHTML = `<span aria-hidden="true">←</span> ${name}`
   quizResultHomeButton.textContent = name
 }
 
@@ -2300,6 +2325,7 @@ function showSubview(kind: Subview) {
   reviewSubtiles.hidden = kind !== 'review'
   document.querySelector<HTMLElement>('#star-scope')!.hidden = kind !== 'review'
   document.querySelector<HTMLElement>('#fun-subtiles')!.hidden = kind !== 'fun'
+  document.querySelector<HTMLElement>('#listen-subtiles')!.hidden = kind !== 'listen'
   learningDashboard.hidden = kind !== 'stats'
   menuSubview.hidden = false
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
@@ -2313,6 +2339,10 @@ function showSubview(kind: Subview) {
 document.querySelector<HTMLButtonElement>('#tile-quiz')!.addEventListener('click', () => showSubview('quiz'))
 document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('click', () => showSubview('review'))
 document.querySelector<HTMLButtonElement>('#tile-fun')!.addEventListener('click', () => showSubview('fun'))
+document.querySelector<HTMLButtonElement>('#tile-listening')!.addEventListener('click', () => showSubview('listen'))
+document.querySelector<HTMLButtonElement>('#listening-radio')!.addEventListener('click', openRadio)
+document.querySelector<HTMLButtonElement>('#radio-back')!.addEventListener('click', returnToParentMenu)
+document.querySelector<HTMLButtonElement>('#radio-toggle')!.addEventListener('click', () => { if (radioState === 'playing' || radioState === 'buffering' || radioState === 'loading') pauseRadio(); else void startRadio() })
 document.querySelector<HTMLButtonElement>('#tile-stats')!.addEventListener('click', () => showSubview('stats'))
 document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', openPuzzle)
 document.querySelector<HTMLButtonElement>('#tile-idiom')!.addEventListener('click', () => startQuiz('idiom'))
@@ -2704,6 +2734,150 @@ function showPuzzleMenu() {
   puzzleMenu.hidden = false
 }
 
+// ---------- 청해: 인터넷 라디오 (Slow English FM) ----------
+type RadioState = 'idle' | 'loading' | 'playing' | 'buffering' | 'paused' | 'error'
+let radioStats: RadioStats = emptyRadioStats()
+let radioState: RadioState = 'idle'
+let radioAudio: HTMLAudioElement | null = null
+let radioAttempt = 0 // 재생 시도 번호: 이전 시도에서 늦게 도착한 오류는 무시한다
+let radioLastWall = 0
+let radioLastTime = 0
+let radioLastSave = 0
+let radioXpNoteTimer = 0
+
+function saveRadioStats() {
+  radioLastSave = Date.now()
+  try { localStorage.setItem(RADIO_STATS_KEY, JSON.stringify(radioStats)) } catch { statusEl.textContent = '청취 기록을 저장하지 못했습니다.' }
+}
+
+function loadRadioStats() {
+  try { radioStats = normalizeRadioStats(JSON.parse(localStorage.getItem(RADIO_STATS_KEY) ?? 'null')) } catch { radioStats = emptyRadioStats() }
+}
+
+function renderRadioStats() {
+  const today = radioStats.byDay[localDateKey()] ?? 0
+  renderTileStatus()
+  const radioView = document.querySelector<HTMLElement>('#radio-view')!
+  if (radioView.hidden) return
+  document.querySelector<HTMLElement>('#radio-stat-today')!.textContent = formatDuration(today)
+  document.querySelector<HTMLElement>('#radio-stat-week')!.textContent = formatDuration(radioWeekSeconds(radioStats, new Date(), localDateKey))
+  document.querySelector<HTMLElement>('#radio-stat-total')!.textContent = formatDuration(radioStats.totalSeconds)
+  const remainder = radioStats.totalSeconds % RADIO_XP_SECONDS
+  document.querySelector<HTMLElement>('#radio-progress-fill')!.style.width = `${remainder / RADIO_XP_SECONDS * 100}%`
+  document.querySelector<HTMLElement>('#radio-progress')!.setAttribute('aria-valuenow', String(Math.floor(remainder)))
+  document.querySelector<HTMLElement>('#radio-progress-text')!.textContent = `다음 +${RADIO_XP} XP까지 ${formatDuration(RADIO_XP_SECONDS - remainder)} (${formatDuration(remainder)} / 10분)`
+}
+
+/** 실제로 재생된 시간(초)을 기록하고, 누적 10분마다 경험치를 준다. */
+function addRadioListening(seconds: number) {
+  const xp = addRadioSeconds(radioStats, localDateKey(), seconds)
+  if (xp > 0) {
+    saveRadioStats(); awardXp(xp); renderMissions()
+    const note = document.querySelector<HTMLElement>('#radio-xp-note')!
+    note.textContent = `🎧 10분 청취 완료! +${xp} XP`
+    window.clearTimeout(radioXpNoteTimer); radioXpNoteTimer = window.setTimeout(() => { note.textContent = '' }, 6000)
+  } else if (Date.now() - radioLastSave > 5000) saveRadioStats()
+}
+
+/** 1초마다: 오디오 재생 위치가 실제로 흐른 만큼만 청취 시간으로 센다 (일시정지·버퍼링·오류 제외). */
+function radioTick() {
+  const audio = radioAudio
+  const now = performance.now()
+  const flowing = Boolean(audio) && (radioState === 'playing' || radioState === 'buffering') && !audio!.paused && !audio!.ended && audio!.readyState >= 3
+  if (flowing && radioLastWall > 0) {
+    const wall = (now - radioLastWall) / 1000
+    const played = audio!.currentTime - radioLastTime
+    if (played > 0 && played <= wall + 0.75) addRadioListening(Math.min(played, wall))
+  }
+  if (radioState === 'buffering' && flowing && audio!.currentTime > radioLastTime) setRadioState('playing')
+  else if ((radioState === 'playing' || radioState === 'buffering') && audio?.paused) setRadioState('paused')
+  radioLastWall = now
+  radioLastTime = audio?.currentTime ?? 0
+  renderRadioStats()
+}
+
+function setRadioState(state: RadioState, message = '') {
+  radioState = state
+  const labels: Record<RadioState, string> = { idle: '정지됨', loading: '연결 중…', playing: '재생 중 · LIVE', buffering: '버퍼링 중…', paused: '일시정지', error: '오류' }
+  document.querySelector<HTMLElement>('#radio-status')!.textContent = labels[state]
+  document.querySelector<HTMLElement>('#radio-dot')!.className = `radio-dot is-${state}`
+  const active = state === 'playing' || state === 'buffering' || state === 'loading'
+  const toggle = document.querySelector<HTMLButtonElement>('#radio-toggle')!
+  toggle.textContent = active ? '⏸ 일시정지' : state === 'error' ? '↻ 다시 시도' : '▶ 재생'
+  toggle.setAttribute('aria-pressed', String(active))
+  const error = document.querySelector<HTMLElement>('#radio-error')!; error.textContent = state === 'error' ? message : ''; error.hidden = state !== 'error'
+  renderTileStatus()
+  if (state !== 'playing' && state !== 'buffering') radioLastWall = 0
+  if (state === 'paused' || state === 'error' || state === 'idle') saveRadioStats()
+}
+
+function teardownRadioStream() {
+  if (radioAudio) { radioAudio.removeAttribute('src'); radioAudio.load() }
+}
+
+function failRadio(reason: unknown) {
+  const name = reason instanceof Error || reason instanceof DOMException ? reason.name : ''
+  if (name === 'AbortError') return // 재생을 시작하던 중 일시정지/재시작해서 생긴 정상적인 중단
+  const mediaCode = radioAudio?.error?.code
+  const message = name === 'NotAllowedError' ? '브라우저가 재생을 막았어요. 재생 버튼을 한 번 더 눌러 주세요.'
+    : mediaCode === 2 ? '네트워크 오류로 방송이 끊겼어요. 연결을 확인하고 다시 시도해 주세요.'
+    : mediaCode === 3 ? '방송 오디오를 해석하지 못했어요. 다시 시도해 주세요.'
+    : mediaCode === 4 ? '방송에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.'
+    : '라디오를 재생하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+  teardownRadioStream()
+  setRadioState('error', message)
+}
+
+function getRadioAudio() {
+  if (radioAudio) return radioAudio
+  const audio = new Audio(); audio.preload = 'none'
+  audio.addEventListener('playing', () => { radioLastWall = performance.now(); radioLastTime = audio.currentTime; setRadioState('playing') })
+  audio.addEventListener('waiting', () => { if (radioState === 'playing') setRadioState('buffering') })
+  audio.addEventListener('pause', () => { if (radioState === 'playing' || radioState === 'buffering' || radioState === 'loading') setRadioState('paused') })
+  audio.addEventListener('ended', () => failRadio(new Error('방송이 끝났어요')))
+  audio.addEventListener('error', () => {
+    if (!audio.getAttribute('src')) return // 일시정지하며 소스를 비울 때 나는 이벤트
+    failRadio(audio.error)
+  })
+  radioAudio = audio
+  return audio
+}
+
+async function startRadio() {
+  const audio = getRadioAudio()
+  const attempt = ++radioAttempt
+  teardownRadioStream() // 일시정지 후 재생하면 멈춘 지점이 아니라 현재 방송(라이브)에 다시 연결한다
+  setRadioState('loading')
+  try {
+    audio.src = RADIO_URL
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: 'Slow English FM', artist: '인터넷 라디오', album: '석현이의 English' })
+        navigator.mediaSession.setActionHandler('play', () => { void startRadio() })
+        navigator.mediaSession.setActionHandler('pause', pauseRadio)
+      } catch { /* 일부 브라우저는 미디어 세션 일부 기능을 지원하지 않는다 */ }
+    }
+    await audio.play()
+  } catch (error) { if (attempt === radioAttempt) failRadio(error) }
+}
+
+function pauseRadio() {
+  radioAttempt += 1
+  radioAudio?.pause()
+  teardownRadioStream()
+  setRadioState('paused')
+}
+
+function openRadio() {
+  menuSubview.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
+  document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
+  learningDashboard.hidden = true
+  document.querySelector<HTMLElement>('#radio-view')!.hidden = false
+  renderRadioStats()
+  window.scrollTo({ top: 0 })
+}
+
 function openPuzzle() {
   menuSubview.hidden = true // 상위 메뉴(기타 즐길 거리)가 퍼즐 아래에 또 보이지 않게 한다
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
@@ -2807,6 +2981,7 @@ async function initialize() {
   }
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
+  loadRadioStats()
   examStore = loadExamStore()
   if (examStore.inProgress) { // 시험 도중 앱이 닫힌 경우: 종료된 것으로 보고 0점으로 기록한다
     const startedAt = examStore.inProgress.startedAt

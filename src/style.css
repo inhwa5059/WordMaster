@@ -730,3 +730,33 @@ body { font-size: 16px; }
   .level-trigger > span:first-child { font-size: 11px; }
   .header-avatar { width: 40px; height: 40px; }
 }
+
+/* ── 청해: 인터넷 라디오 ───────────────── */
+.radio-view{width:min(100%,680px)}
+.radio-player,.radio-stats{margin-top:14px;padding:18px;border:1px solid #e2e9df;border-radius:18px;background:#fff}
+.radio-status-row{display:flex;align-items:center;gap:9px;color:#344438;font-size:15px}
+.radio-dot{width:11px;height:11px;border-radius:50%;background:#b8c0b5;flex:0 0 auto}
+.radio-dot.is-playing{background:#d94a3d;animation:radio-pulse 1.4s ease-in-out infinite}
+.radio-dot.is-loading,.radio-dot.is-buffering{background:#e3a52b;animation:radio-pulse .9s ease-in-out infinite}
+.radio-dot.is-error{background:#b3261e}
+@keyframes radio-pulse{50%{opacity:.35}}
+.radio-toggle{width:100%;min-height:58px;margin-top:14px;border:0;border-radius:15px;background:var(--green);color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.radio-toggle:hover{filter:brightness(1.07)}
+.radio-toggle:focus-visible{outline:3px solid #9cc7a8;outline-offset:2px}
+.radio-error{margin:12px 0 0;padding:11px 13px;border-radius:12px;background:#fdeceb;color:#8c2a22;font-size:12px;line-height:1.6}
+.radio-error[hidden]{display:none}
+.radio-next{margin-top:16px}
+.radio-progress{height:8px;overflow:hidden;border-radius:99px;background:#e8eee5}
+.radio-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#75a77b,#b3c985);transition:width .4s linear}
+.radio-next small{display:block;margin-top:7px;color:#858d83;font-size:11px}
+.radio-xp-note{min-height:18px;margin:8px 0 0;color:#2f7a4c;font-size:13px;font-weight:700}
+.radio-stats h2{margin:0 0 12px;color:#344438;font-size:15px}
+.radio-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.radio-stat-grid div{padding:12px 8px;border-radius:13px;background:#f3f6ef;text-align:center}
+.radio-stat-grid small{display:block;color:#858d83;font-size:11px}
+.radio-stat-grid strong{display:block;margin-top:5px;color:#2f5a40;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.radio-note{margin:11px 0 0;color:#858d83;font-size:11px;line-height:1.6}
+@media(max-width:520px){.radio-player,.radio-stats{padding:15px}.radio-stat-grid strong{font-size:13px}}
+.tile-listening .tile-icon { background: #e4f1f5; color: #2f7488; }
+:root[data-theme="dark"] .tile-listening .tile-icon { background: #1f3037; color: #8fd0e2; }
+.home-tiles .home-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
