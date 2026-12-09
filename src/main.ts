@@ -485,6 +485,8 @@ let studying = false // 학습 화면이 열려 있는지
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
+let lastSubview: 'quiz' | 'review' | 'fun' | null = null // 학습·퀴즈·퍼즐을 연 상위 메뉴 (뒤로 가면 여기로 돌아간다)
+const SUBVIEW_NAMES = { quiz: '퀴즈 도전', review: '복습', fun: '기타 즐길 거리' } as const
 let meaningSeen = false // 현재 카드를 한 번이라도 뒤집어 뜻을 봤는지 (뜻을 본 뒤에야 해석·별점·학습 버튼이 나온다)
 let marks = new Map<number, LearningRecord>()
 let studyDeck: StudyCard[] = []
@@ -2079,6 +2081,8 @@ function startSpeechAttempt(questionIndex: number) {
 }
 
 function returnToMenu() {
+  lastSubview = null
+  updateBackLabels()
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
   document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
@@ -2263,7 +2267,7 @@ backCategoriesButton.addEventListener('click', () => {
   meaningSeen = false
   examplesVisible = false
   window.speechSynthesis?.cancel()
-  returnToMenu()
+  returnToParentMenu()
 })
 dadNoteTrigger.addEventListener('click', () => dadNote.showModal())
 levelTrigger.addEventListener('click', () => levelDialog.showModal())
@@ -2281,8 +2285,24 @@ startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 startClozeQuizButton.addEventListener('click', () => startQuiz('cloze'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => startStudy('all'))
 type Subview = 'quiz' | 'review' | 'fun' | 'stats'
+
+/** 학습·퀴즈·퍼즐 화면의 뒤로 가기 버튼 이름을 상위 메뉴 이름으로 맞춘다. */
+function updateBackLabels() {
+  const name = lastSubview ? SUBVIEW_NAMES[lastSubview] : '메인 메뉴'
+  for (const button of [backCategoriesButton, quizHomeButton, document.querySelector<HTMLButtonElement>('#puzzle-back')!]) button.innerHTML = `<span aria-hidden="true">←</span> ${name}`
+  quizResultHomeButton.textContent = name
+}
+
+/** 활동(학습·퀴즈·퍼즐)에서 뒤로: 상위 메뉴가 있으면 그곳으로, 없으면 메인 메뉴로. */
+function returnToParentMenu() {
+  const parent = lastSubview
+  returnToMenu()
+  if (parent) showSubview(parent)
+}
 /** 홈 타일을 숨기고 선택한 하위 화면만 보여 준다 (← 메인 메뉴는 returnToMenu). */
 function showSubview(kind: Subview) {
+  lastSubview = kind === 'stats' ? null : kind
+  updateBackLabels()
   quizLaunchMessage.hidden = true
   quizLauncher.hidden = kind !== 'quiz'
   reviewSubtiles.hidden = kind !== 'review'
@@ -2305,7 +2325,7 @@ document.querySelector<HTMLButtonElement>('#tile-stats')!.addEventListener('clic
 document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', openPuzzle)
 document.querySelector<HTMLButtonElement>('#tile-idiom')!.addEventListener('click', () => startQuiz('idiom'))
 document.querySelector<HTMLButtonElement>('#tile-hanja')!.addEventListener('click', () => startQuiz('hanja'))
-document.querySelector<HTMLButtonElement>('#puzzle-back')!.addEventListener('click', returnToMenu)
+document.querySelector<HTMLButtonElement>('#puzzle-back')!.addEventListener('click', returnToParentMenu)
 document.querySelector<HTMLButtonElement>('#tile-smart-review')!.addEventListener('click', () => startStudy('review'))
 document.querySelector<HTMLButtonElement>('#tile-weak-review')!.addEventListener('click', () => startStudy('weak'))
 document.querySelector<HTMLButtonElement>('#calendar-prev')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar() })
@@ -2324,8 +2344,8 @@ dashboardRecentQuizzes.addEventListener('click', toggleQuizHistory)
 dashboardRecentQuizzes.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleQuizHistory() }
 })
-quizHomeButton.addEventListener('click', returnToMenu)
-quizResultHomeButton.addEventListener('click', returnToMenu)
+quizHomeButton.addEventListener('click', returnToParentMenu)
+quizResultHomeButton.addEventListener('click', returnToParentMenu)
 quizRetryButton.addEventListener('click', () => {
   if (quizMode) startQuiz(quizMode)
 })
@@ -2693,6 +2713,7 @@ function showPuzzleMenu() {
 }
 
 function openPuzzle() {
+  menuSubview.hidden = true // 상위 메뉴(기타 즐길 거리)가 퍼즐 아래에 또 보이지 않게 한다
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
   learningDashboard.hidden = true
