@@ -969,3 +969,7 @@ a.menu-option:hover{border-color:#9fbea3}
 .script-read-fulltext { margin: 0 0 14px; padding: 14px; border: 1px solid #e2e8de; border-radius: 14px; background: #fff; font-size: 17px; line-height: 1.75; white-space: pre-wrap; }
 .script-read-overview .script-primary-button { width: 100%; }
 :root[data-theme="dark"] .script-read-fulltext { background: #1b251f; border-color: #344239; }
+
+.script-rating { margin: 12px 0 4px; text-align: center; color: var(--muted); font-size: 13px; }
+.script-rating-stars { display: flex; justify-content: center; margin-top: 4px; }
+.script-list-stars { color: #e0a418; font-size: 13px; letter-spacing: 1px; white-space: nowrap; }

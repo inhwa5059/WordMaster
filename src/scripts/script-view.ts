@@ -110,6 +110,7 @@ export const scriptViewHtml = `
         <div class="script-form-actions">
           <button id="script-read-complete" class="script-primary-button" type="button">독해 완료</button>
         </div>
+        <div class="script-rating"><span>다 읽었다면 별점을 매겨 보세요</span><div id="script-read-rating" class="script-rating-stars" role="group" aria-label="스크립트 별점"></div></div>
         <p id="script-read-history" class="script-note"></p>
       </div>
     </section>`
@@ -237,6 +238,7 @@ export function initScriptView(hooks: Hooks) {
         const track = mode === 'reading' ? script.reading : script
         top.append(el('span', `script-status status-${track.status}`, statusLabel(script, mode) + (track.completions.length ? ` · ${track.completions.length}회` : '')))
       }
+      if (script.rating > 0) top.append(el('span', 'script-list-stars', '★'.repeat(script.rating) + '☆'.repeat(5 - script.rating)))
       const sub = el('span', 'script-manage-sub')
       sub.append(el('span', undefined, `주제 ${script.topic || '—'}`), el('span', undefined, `입력일 ${formatDate(script.createdAt)}`))
       row.append(top, sub)
@@ -427,6 +429,7 @@ export function initScriptView(hooks: Hooks) {
       lastStudiedAt: previous?.lastStudiedAt ?? null,
       completions: previous?.completions ?? [],
       reading: previous ? { ...previous.reading, readIndexes: previous.reading.readIndexes.filter((index) => previous.sentences[index] === sentences[index]) } : emptyReading(),
+      rating: previous?.rating ?? 0,
     }
     const saveButton = $<HTMLButtonElement>('#script-save')
     saveButton.disabled = true
@@ -593,9 +596,25 @@ export function initScriptView(hooks: Hooks) {
     return { ...script.reading, readIndexes, lastStudiedAt: now, status: script.reading.status === 'new' ? 'learning' : script.reading.status }
   }
 
+  function renderRating(script: ScriptRecord) {
+    const box = $('#script-read-rating')
+    box.replaceChildren(...[1, 2, 3, 4, 5].map((level) => {
+      const star = el('button', `star-button${level <= script.rating ? ' is-on' : ''}`, '★'); star.type = 'button'
+      star.setAttribute('aria-label', `별점 ${level}점`); star.setAttribute('aria-pressed', String(level <= script.rating))
+      star.addEventListener('click', () => {
+        const latest = findScript(studyId)
+        if (!latest) return
+        const next = latest.rating === level ? 0 : level // 같은 별을 다시 누르면 평가를 지운다
+        void persist({ ...latest, rating: next }).then(() => renderRating({ ...latest, rating: next })).catch((error) => setReadStatus(error instanceof Error ? error.message : '저장하지 못했어요.', true))
+      })
+      return star
+    }))
+  }
+
   function renderReadMeta() {
     const script = findScript(studyId)
     if (!script) return
+    renderRating(script)
     $('#script-read-fulltext').textContent = script.sentences.join(' ')
     $('#script-read-title').textContent = script.title
     $('#script-read-meta').textContent = [script.level, script.topic, statusLabel(script, 'reading'), `최근 학습 ${formatDate(script.reading.lastStudiedAt)}`].filter(Boolean).join(' · ')
@@ -672,27 +691,6 @@ export function initScriptView(hooks: Hooks) {
     } finally { bulkRunning = false; translationAllButton.disabled = false; if (run === readRun) { const latest = findScript(studyId); if (latest) latest.sentences.forEach((_, index) => applyTranslationView(index)) } }
   }
 
-  function speakSentence(index: number) {
-    const script = findScript(studyId)
-    if (!script) return
-    if (!ttsSupported) { setReadStatus('이 브라우저는 음성 읽기(TTS)를 지원하지 않아요.', true); return }
-    ttsRun += 1
-    window.speechSynthesis.cancel()
-    const utterance = new SpeechSynthesisUtterance(script.sentences[index])
-    utterance.lang = 'en-US'
-    utterance.rate = 0.9
-    const voice = pickEnglishVoice()
-    if (voice) utterance.voice = voice
-    const run = ttsRun
-    utterance.onerror = (event) => {
-      const code = (event as SpeechSynthesisErrorEvent).error
-      if (run === ttsRun && code !== 'canceled' && code !== 'interrupted') setReadStatus('음성을 재생하지 못했어요. 기기의 영어 음성 설정을 확인해 주세요.', true)
-    }
-    setReadStatus('')
-    window.speechSynthesis.speak(utterance)
-    void persist({ ...script, reading: withActivity(script) }).then(renderReadMeta).catch(() => { /* 기록 실패는 재생을 막지 않는다 */ })
-  }
-
   function buildReadItems(script: ScriptRecord) {
     readList.replaceChildren()
     readItems = script.sentences.map((text, index) => {
@@ -709,7 +707,6 @@ export function initScriptView(hooks: Hooks) {
         actions.append(button)
         return button
       }
-      makeButton('🔊 듣기', () => speakSentence(index))
       const transButton = makeButton('번역 보기', () => void toggleTranslation(index))
       const trans = el('p', 'script-read-translation'); trans.hidden = true
       li.append(head, actions, trans)
