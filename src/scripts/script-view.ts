@@ -84,11 +84,15 @@ export const scriptViewHtml = `
         <ol id="script-sentences" class="script-sentences"></ol>
         <p class="script-hint">문장을 누르면 그 문장부터 읽어 줘요.</p>
         <div class="script-form-actions">
-          <button id="script-edit" class="script-secondary-button" type="button">수정</button>
           <button id="script-complete" class="script-primary-button" type="button">학습 완료로 표시</button>
         </div>
         <p id="script-history" class="script-note"></p>
-        <details class="script-original"><summary>원문 보기</summary><div id="script-original-view"></div></details>
+        <div class="script-rating"><span>다 들었다면 별점을 매겨 보세요</span><div id="script-study-rating" class="script-rating-stars" role="group" aria-label="청해 별점"></div></div>
+        <details class="script-original"><summary>원문 보기</summary><div id="script-original-view"></div>
+          <h3 class="script-original-heading">전체 번역</h3>
+          <p id="script-original-translation" class="script-original-translation"></p>
+          <button id="script-original-translate" class="script-secondary-button" type="button">전체 번역 보기</button>
+        </details>
       </div>
 
       <div id="script-read-panel" hidden>
@@ -238,7 +242,13 @@ export function initScriptView(hooks: Hooks) {
         const track = mode === 'reading' ? script.reading : script
         top.append(el('span', `script-status status-${track.status}`, statusLabel(script, mode) + (track.completions.length ? ` · ${track.completions.length}회` : '')))
       }
-      if (script.rating > 0) top.append(el('span', 'script-list-stars', '★'.repeat(script.rating) + '☆'.repeat(5 - script.rating)))
+      const starText = (value: number) => '★'.repeat(value) + '☆'.repeat(5 - value)
+      if (mode === 'reading' && script.rating > 0) top.append(el('span', 'script-list-stars', starText(script.rating)))
+      if (mode === 'listening' && script.listeningRating > 0) top.append(el('span', 'script-list-stars', starText(script.listeningRating)))
+      if (mode === 'manage') {
+        if (script.listeningRating > 0) top.append(el('span', 'script-list-stars', `청해 ${starText(script.listeningRating)}`))
+        if (script.rating > 0) top.append(el('span', 'script-list-stars', `독해 ${starText(script.rating)}`))
+      }
       const sub = el('span', 'script-manage-sub')
       sub.append(el('span', undefined, `주제 ${script.topic || '—'}`), el('span', undefined, `입력일 ${formatDate(script.createdAt)}`))
       row.append(top, sub)
@@ -430,6 +440,7 @@ export function initScriptView(hooks: Hooks) {
       completions: previous?.completions ?? [],
       reading: previous ? { ...previous.reading, readIndexes: previous.reading.readIndexes.filter((index) => previous.sentences[index] === sentences[index]) } : emptyReading(),
       rating: previous?.rating ?? 0,
+      listeningRating: previous?.listeningRating ?? 0,
     }
     const saveButton = $<HTMLButtonElement>('#script-save')
     saveButton.disabled = true
@@ -553,6 +564,7 @@ export function initScriptView(hooks: Hooks) {
       sentencesEl.append(li)
     })
     $('#script-original-view').textContent = script.originalText
+    renderRating(script, 'listening'); renderFullTranslation()
     sentencesEl.classList.toggle('is-hidden-text', hideText.checked)
     renderStudyMeta()
     showPanel('study')
@@ -596,25 +608,54 @@ export function initScriptView(hooks: Hooks) {
     return { ...script.reading, readIndexes, lastStudiedAt: now, status: script.reading.status === 'new' ? 'learning' : script.reading.status }
   }
 
-  function renderRating(script: ScriptRecord) {
-    const box = $('#script-read-rating')
+  function renderRating(script: ScriptRecord, kind: 'reading' | 'listening') {
+    const field = kind === 'reading' ? 'rating' : 'listeningRating'
+    const box = $(kind === 'reading' ? '#script-read-rating' : '#script-study-rating')
+    const current = script[field]
     box.replaceChildren(...[1, 2, 3, 4, 5].map((level) => {
-      const star = el('button', `star-button${level <= script.rating ? ' is-on' : ''}`, '★'); star.type = 'button'
-      star.setAttribute('aria-label', `별점 ${level}점`); star.setAttribute('aria-pressed', String(level <= script.rating))
+      const star = el('button', `star-button${level <= current ? ' is-on' : ''}`, '★'); star.type = 'button'
+      star.setAttribute('aria-label', `별점 ${level}점`); star.setAttribute('aria-pressed', String(level <= current))
       star.addEventListener('click', () => {
         const latest = findScript(studyId)
         if (!latest) return
-        const next = latest.rating === level ? 0 : level // 같은 별을 다시 누르면 평가를 지운다
-        void persist({ ...latest, rating: next }).then(() => renderRating({ ...latest, rating: next })).catch((error) => setReadStatus(error instanceof Error ? error.message : '저장하지 못했어요.', true))
+        const next = latest[field] === level ? 0 : level // 같은 별을 다시 누르면 평가를 지운다
+        void persist({ ...latest, [field]: next }).then(() => renderRating({ ...latest, [field]: next }, kind)).catch((error) => (kind === 'reading' ? setReadStatus : setTtsStatus)(error instanceof Error ? error.message : '저장하지 못했어요.', true))
       })
       return star
     }))
   }
 
+  /** 원문 아래에 보여 줄 전체 번역. 저장된 번역이 모자라면 번역 서비스에서 받아 온다. */
+  async function loadFullTranslation() {
+    const script = findScript(studyId)
+    if (!script) return
+    const run = studyId
+    const out = $('#script-original-translation'); const button = $<HTMLButtonElement>('#script-original-translate')
+    button.disabled = true
+    try {
+      for (let index = 0; index < script.sentences.length; index += 1) {
+        if (run !== studyId) return
+        const had = Boolean(findScript(run)?.translations[index])
+        if (!had) { button.textContent = `번역하는 중… ${index + 1} / ${script.sentences.length}`; await ensureTranslation(index); await new Promise((resolve) => setTimeout(resolve, 250)) }
+      }
+      if (run === studyId) renderFullTranslation()
+    } catch (error) { out.textContent = error instanceof Error ? error.message : '번역하지 못했어요.'; button.textContent = '전체 번역 보기' } finally { button.disabled = false }
+  }
+
+  function renderFullTranslation() {
+    const script = findScript(studyId)
+    const out = $('#script-original-translation'); const button = $<HTMLButtonElement>('#script-original-translate')
+    if (!script) return
+    const done = script.translations.length > 0 && script.translations.every(Boolean)
+    out.textContent = done ? script.translations.join(' ') : ''
+    button.hidden = done
+    button.textContent = '전체 번역 보기'
+  }
+
   function renderReadMeta() {
     const script = findScript(studyId)
     if (!script) return
-    renderRating(script)
+    renderRating(script, 'reading')
     $('#script-read-fulltext').textContent = script.sentences.join(' ')
     $('#script-read-title').textContent = script.title
     $('#script-read-meta').textContent = [script.level, script.topic, statusLabel(script, 'reading'), `최근 학습 ${formatDate(script.reading.lastStudiedAt)}`].filter(Boolean).join(' · ')
@@ -781,7 +822,7 @@ export function initScriptView(hooks: Hooks) {
   stopButton.addEventListener('click', stopSpeech)
   rateSelect.addEventListener('change', () => { if (ttsState === 'playing') speakFrom(Math.max(0, ttsIndex)) })
   hideText.addEventListener('change', () => sentencesEl.classList.toggle('is-hidden-text', hideText.checked))
-  $('#script-edit').addEventListener('click', () => { editReturn = 'study'; openEdit(studyId) })
+  $('#script-original-translate').addEventListener('click', () => void loadFullTranslation())
   $('#script-complete').addEventListener('click', () => void completeStudy())
   $('#script-read-detail-open').addEventListener('click', () => { $('#script-read-overview').hidden = true; $('#script-read-detail').hidden = false; window.scrollTo({ top: 0 }) })
   $('#script-read-complete').addEventListener('click', () => void completeReading())

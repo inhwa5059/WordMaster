@@ -973,3 +973,5 @@ a.menu-option:hover{border-color:#9fbea3}
 .script-rating { margin: 12px 0 4px; text-align: center; color: var(--muted); font-size: 13px; }
 .script-rating-stars { display: flex; justify-content: center; margin-top: 4px; }
 .script-list-stars { color: #e0a418; font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
+.script-original-heading { margin: 14px 0 6px; font-size: 14px; }
+.script-original-translation { margin: 0 0 10px; line-height: 1.7; white-space: pre-wrap; }

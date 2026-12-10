@@ -25,7 +25,8 @@ export type ScriptRecord = {
   lastStudiedAt: string | null // 최근 학습일
   completions: string[] // 학습 완료 이력(완료 처리한 시각들)
   reading: ReadingProgress
-  rating: number // 독해 후 직접 매기는 별점(0~5, 0은 미평가)
+  rating: number // 독해 별점(0~5, 0은 미평가)
+  listeningRating: number // 청해 별점(독해와 따로 관리)
 }
 
 export function emptyReading(): ReadingProgress { return { status: 'new', lastStudiedAt: null, completions: [], readIndexes: [] } }
@@ -163,9 +164,12 @@ export function sanitizeScript(raw: unknown): ScriptRecord | null {
     lastStudiedAt: isoOrNull(item.lastStudiedAt),
     completions,
     reading: sanitizeReading(item.reading, sentences.length),
-    rating: typeof item.rating === 'number' && Number.isFinite(item.rating) ? Math.min(5, Math.max(0, Math.round(item.rating))) : 0,
+    rating: cleanRating(item.rating),
+    listeningRating: cleanRating(item.listeningRating),
   }
 }
+
+function cleanRating(value: unknown): number { return typeof value === 'number' && Number.isFinite(value) ? Math.min(5, Math.max(0, Math.round(value))) : 0 }
 
 /** 분류가 없거나 올바르지 않으면(예전 데이터) 청해·독해 모두에 나타나게 한다. */
 function sanitizeCategories(raw: unknown): ScriptCategory[] {
