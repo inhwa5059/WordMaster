@@ -634,6 +634,10 @@ function awardXp(amount: number): number {
   return gameState.totalXp - previousXp
 }
 
+// 레벨업 테스트용: 우측 상단 공룡을 누를 때마다 경험치 +50
+headerDino.style.cursor = 'pointer'
+headerDino.addEventListener('click', () => { awardXp(50); renderMissions() })
+
 function claimDailyMission(mission: 'attendanceDays' | 'wordMissionDays' | 'quizMissionDays', xp: number) {
   const today = localDateKey()
   if (gameState[mission].includes(today)) return false
