@@ -108,7 +108,6 @@ export const scriptViewHtml = `
           <p class="script-hint">번역은 처음엔 숨겨져 있어요. 먼저 문장을 읽어 본 뒤 “번역 보기”로 확인해 보세요. 번역 보기·모두 보기를 누르면 문장이 외부 번역 서비스(MyMemory)로 전송되고, 받은 번역은 이 브라우저에 저장돼요.</p>
         </div>
         <div class="script-form-actions">
-          <button id="script-read-edit" class="script-secondary-button" type="button">스크립트 수정</button>
           <button id="script-read-complete" class="script-primary-button" type="button">독해 완료</button>
         </div>
         <p id="script-read-history" class="script-note"></p>
@@ -788,7 +787,6 @@ export function initScriptView(hooks: Hooks) {
   $('#script-edit').addEventListener('click', () => { editReturn = 'study'; openEdit(studyId) })
   $('#script-complete').addEventListener('click', () => void completeStudy())
   $('#script-read-detail-open').addEventListener('click', () => { $('#script-read-overview').hidden = true; $('#script-read-detail').hidden = false; window.scrollTo({ top: 0 }) })
-  $('#script-read-edit').addEventListener('click', () => { editReturn = 'read'; openEdit(studyId) })
   $('#script-read-complete').addEventListener('click', () => void completeReading())
   translationAllButton.addEventListener('click', () => void toggleAllTranslations())
   if (ttsSupported) window.speechSynthesis.getVoices() // 일부 브라우저는 음성 목록을 미리 불러와야 한다
