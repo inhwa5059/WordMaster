@@ -230,8 +230,8 @@ app.innerHTML = `
           <button id="start-english-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">A</span><span class="qlb-title">단어 고르기</span><small>20문제</small></button>
           <button id="start-listen-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">♫</span><span class="qlb-title">듣기 퀴즈</span><small>10문제</small></button>
           <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⌨</span><span class="qlb-title">철자 완성<em class="qlb-badge is-xp3">✦ 경험치 3배</em></span><small>10문제</small></button>
-          <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge is-hard">고난이도</em><em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
-          <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열<em class="qlb-badge is-hard">고난이도</em><em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
+          <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
+          <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열<em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
           <button id="start-speak-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">🎙</span><span class="qlb-title">말하기 퀴즈</span><small>10문제</small></button>
         </div>
       </div>
