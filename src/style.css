@@ -953,3 +953,8 @@ a.menu-option:hover{border-color:#9fbea3}
 .dashboard-heading.recent-heading h3 { margin: 0; }
 .quiz-history-toggle { border: 0; background: none; color: var(--green-dark); font-size: 13px; font-weight: 700; cursor: pointer; }
 .calendar-day small { min-height: 14px; }
+
+/* 플래시카드 앞면: 윗줄의 빈 공간을 없애고 단어를 카드 가운데에 둔다 */
+.flashcard-front { justify-content: center; }
+.flashcard-front .card-top { position: absolute; top: 10px; right: 14px; min-height: 0; z-index: 1; }
+.flashcard-front .card-content { flex: 1; min-height: 0; padding: 0 0 14px; }
