@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { RADIO_URL, RADIO_XP, RADIO_XP_SECONDS, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds } from '../src/radio.ts'
+import { RADIO_CHANNELS, RADIO_URL, radioChannelById, RADIO_XP, RADIO_XP_SECONDS, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds } from '../src/radio.ts'
 
 const key = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
@@ -28,4 +28,11 @@ test('이번 주(월~일) 합계와 시간 표기', () => {
   assert.equal(formatDuration(45), '45초')
   assert.equal(formatDuration(125), '2분 5초')
   assert.equal(formatDuration(3700), '1시간 1분')
+})
+
+test('채널 목록: Slow English FM(mp3)과 EBS 반디야(HLS)', () => {
+  assert.deepEqual(RADIO_CHANNELS.map((channel) => channel.name), ['Slow English FM', 'EBS 반디야'])
+  assert.equal(radioChannelById('ebs-bandiya').url, 'https://ebsonair.ebs.co.kr/cloud1/iradio/chunklist.m3u8')
+  assert.equal(radioChannelById('ebs-bandiya').hls, true)
+  assert.equal(radioChannelById('없는 채널').id, 'slow-english') // 알 수 없는 값은 첫 채널
 })

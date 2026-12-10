@@ -4,7 +4,9 @@ import { HANJA_ITEMS, IDIOM_ITEMS } from './quiz-data.ts'
 import { EXAM_DAILY_LIMIT, EXAM_KEY, EXAM_MINUTES, EXAM_QUESTIONS, buildExamChart, emptyExamStore, formatExamDate, loadExamStore, saveExamStore } from './exam.ts'
 import type { ExamStore } from './exam.ts'
 import { LAST_BACKUP_KEY, createFullBackup, parseFullBackup, restoreFullBackup } from './backup.ts'
-import { RADIO_STATS_KEY, RADIO_URL, RADIO_XP_SECONDS, RADIO_XP, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds, type RadioStats } from './radio.ts'
+import { initScriptView, scriptViewHtml, READING_XP } from './scripts/script-view.ts'
+import { NEWS_LINKS, safeNewsUrl } from './news-links.ts'
+import { RADIO_CHANNEL_KEY, RADIO_CHANNELS, RADIO_STATS_KEY, radioChannelById, RADIO_XP_SECONDS, RADIO_XP, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds, type RadioStats } from './radio.ts'
 import { IMPORTANCE_LABELS, POS_CATEGORIES, SCOPE_GROUPS, emptyExclusions, isInScope, normalizeExclusions, posKeys, posLabel, sourceLabel, type ScopeExclusions, type ScopeGroup } from './scope.ts'
 
 type Word = {
@@ -95,7 +97,7 @@ app.innerHTML = `
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
-      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>독해 연습 완료 <b>+${READING_XP} XP</b> (스크립트당 하루 한 번)</p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
@@ -158,7 +160,8 @@ app.innerHTML = `
       </section>
       <section id="radio-view" class="radio-view" aria-labelledby="radio-title" hidden>
         <button id="radio-back" class="back-button" type="button">← 청해</button>
-        <div class="intro"><h1 id="radio-title">인터넷 라디오</h1><p class="subtitle">Slow English FM 영어 방송을 들으며 귀를 열어요.</p></div>
+        <div class="intro"><h1 id="radio-title">인터넷 라디오</h1><p class="subtitle">영어 방송을 들으며 귀를 열어요. 듣고 싶은 채널을 골라 주세요.</p></div>
+        <div id="radio-channels" class="radio-channels" role="group" aria-label="라디오 채널"></div>
         <section class="radio-player" aria-label="라디오 플레이어">
           <div class="radio-status-row"><span id="radio-dot" class="radio-dot" aria-hidden="true"></span><strong id="radio-status" aria-live="polite">정지됨</strong></div>
           <button id="radio-toggle" class="radio-toggle" type="button">▶ 재생</button>
@@ -169,9 +172,10 @@ app.innerHTML = `
         <section class="radio-stats" aria-label="청취 시간 통계"><h2>청취 시간</h2>
           <div class="radio-stat-grid"><div><small>오늘</small><strong id="radio-stat-today">0초</strong></div><div><small>이번 주</small><strong id="radio-stat-week">0초</strong></div><div><small>누적</small><strong id="radio-stat-total">0초</strong></div></div>
           <p class="radio-note">실제로 소리가 재생된 시간만 집계해요. 일시정지·버퍼링·오류로 멈춘 시간은 빠지고, 10분이 안 된 시간은 다음 청취에 이어서 쌓여요. 일시정지 후 다시 재생하면 현재 방송에 바로 연결돼요.</p>
-          <p class="radio-note">방송 제공: Slow English FM</p>
+          <p class="radio-note">방송 제공: Slow English FM · EBS 반디야</p>
         </section>
       </section>
+      ${scriptViewHtml}
       <div id="menu-subview" hidden>
         <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
@@ -201,7 +205,11 @@ app.innerHTML = `
           <button class="home-tile tile-star" id="tile-star-review" type="button"><span class="tile-icon">★</span><span class="tile-title">필수 암기</span><small id="star-review-copy">별점을 준 단어</small></button>
         </div>
         <div id="listen-subtiles" class="review-subtiles" hidden>
-          <button class="home-tile tile-listening" id="listening-radio" type="button"><span class="tile-icon">📻</span><span class="tile-title">인터넷 라디오</span><small id="radio-tile-copy">Slow English FM 라이브</small></button>
+          <button class="home-tile tile-listening" id="listening-radio" type="button"><span class="tile-icon">📻</span><span class="tile-title">인터넷 라디오</span><small id="radio-tile-copy">Slow English FM · EBS 반디야</small></button>
+          <button class="home-tile tile-listening" id="listening-script" type="button"><span class="tile-icon">🎧</span><span class="tile-title">청해 연습</span><small id="listening-script-copy">스크립트를 듣고 연습</small></button>
+          <button class="home-tile tile-reading" id="reading-script" type="button"><span class="tile-icon">📖</span><span class="tile-title">독해 연습</span><small id="reading-script-copy">스크립트를 문장별로 읽기</small></button>
+          <button class="home-tile tile-script" id="script-manage" type="button"><span class="tile-icon">🗂️</span><span class="tile-title">스크립트 관리</span><small id="script-manage-copy">등록 · 수정 · 내보내기</small></button>
+          <div id="news-links" class="news-links"></div>
         </div>
         <div id="fun-subtiles" class="review-subtiles" hidden>
           <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>네모네모로직</small></button>
@@ -451,6 +459,16 @@ const quizResultMessage = document.querySelector<HTMLParagraphElement>('#quiz-re
 const quizXpResult = document.querySelector<HTMLParagraphElement>('#quiz-xp-result')!
 const quizReview = document.querySelector<HTMLDivElement>('#quiz-review')!
 const learningDashboard = document.querySelector<HTMLElement>('#learning-dashboard')!
+const scripts = initScriptView({
+  onBack: () => returnToParentMenu(),
+  awardXp: (amount) => { awardXp(amount); renderMissions() },
+  onCountChange: (counts) => {
+    const set = (id: string, text: string) => { const el = document.querySelector<HTMLElement>(id); if (el) el.textContent = text }
+    set('#script-manage-copy', counts.total ? `저장된 스크립트 ${counts.total}개` : '등록 · 수정 · 내보내기')
+    set('#listening-script-copy', counts.listening ? `청해 스크립트 ${counts.listening}개` : '스크립트를 듣고 연습')
+    set('#reading-script-copy', counts.reading ? `독해 스크립트 ${counts.reading}개` : '스크립트를 문장별로 읽기')
+  },
+})
 const learnedTotal = document.querySelector<HTMLElement>('#learned-total')!
 const quizSummaryValue = document.querySelector<HTMLElement>('#quiz-summary-value')!
 const weeklyChart = document.querySelector<HTMLDivElement>('#weekly-chart')!
@@ -2103,6 +2121,8 @@ function returnToMenu() {
   activeSpeechRecognition = null
   document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
   document.querySelector<HTMLElement>('#radio-view')!.hidden = true
+  document.querySelector<HTMLElement>('#script-view')!.hidden = true
+  scripts.stop()
   document.querySelector<HTMLElement>('#exam-view')!.hidden = true
   document.querySelector<HTMLElement>('#achievements-view')!.hidden = true
   stopPuzzleTimer()
@@ -2341,6 +2361,9 @@ document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('cli
 document.querySelector<HTMLButtonElement>('#tile-fun')!.addEventListener('click', () => showSubview('fun'))
 document.querySelector<HTMLButtonElement>('#tile-listening')!.addEventListener('click', () => showSubview('listen'))
 document.querySelector<HTMLButtonElement>('#listening-radio')!.addEventListener('click', openRadio)
+document.querySelector<HTMLButtonElement>('#listening-script')!.addEventListener('click', () => openScripts('listening'))
+document.querySelector<HTMLButtonElement>('#reading-script')!.addEventListener('click', () => openScripts('reading'))
+document.querySelector<HTMLButtonElement>('#script-manage')!.addEventListener('click', () => openScripts('manage'))
 document.querySelector<HTMLButtonElement>('#radio-back')!.addEventListener('click', returnToParentMenu)
 document.querySelector<HTMLButtonElement>('#radio-toggle')!.addEventListener('click', () => { if (radioState === 'playing' || radioState === 'buffering' || radioState === 'loading') pauseRadio(); else void startRadio() })
 document.querySelector<HTMLButtonElement>('#tile-stats')!.addEventListener('click', () => showSubview('stats'))
@@ -2734,7 +2757,18 @@ function showPuzzleMenu() {
   puzzleMenu.hidden = false
 }
 
-// ---------- 청해: 인터넷 라디오 (Slow English FM) ----------
+// ---------- 청해: 인터넷 라디오 (Slow English FM · EBS 반디야) ----------
+const HLS_JS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js' // HLS를 직접 재생하지 못하는 브라우저(Chrome 데스크톱 등)에서만 불러온다
+type HlsErrorData = { fatal?: boolean; type?: string; details?: string }
+type HlsInstance = { loadSource(url: string): void; attachMedia(media: HTMLMediaElement): void; on(event: string, handler: (event: string, data: HlsErrorData) => void): void; startLoad(): void; recoverMediaError(): void; destroy(): void }
+type HlsConstructor = { new (config?: Record<string, unknown>): HlsInstance; isSupported(): boolean; Events: { ERROR: string }; ErrorTypes: { NETWORK_ERROR: string; MEDIA_ERROR: string } }
+let radioChannel = radioChannelById((() => { try { return localStorage.getItem(RADIO_CHANNEL_KEY) } catch { return null } })())
+let radioHls: HlsInstance | null = null
+let radioMode: 'native' | 'hls' | null = null
+let radioForceHls = false // 직접 재생(네이티브 HLS)이 실패하면 hls.js로 다시 시도한다
+let radioRetries = 0
+let hlsLoader: Promise<HlsConstructor> | null = null
+
 type RadioState = 'idle' | 'loading' | 'playing' | 'buffering' | 'paused' | 'error'
 let radioStats: RadioStats = emptyRadioStats()
 let radioState: RadioState = 'idle'
@@ -2812,14 +2846,85 @@ function setRadioState(state: RadioState, message = '') {
 }
 
 function teardownRadioStream() {
+  radioHls?.destroy(); radioHls = null
   if (radioAudio) { radioAudio.removeAttribute('src'); radioAudio.load() }
+  radioMode = null
+}
+
+function loadHlsJs(): Promise<HlsConstructor> {
+  const existing = (window as unknown as { Hls?: HlsConstructor }).Hls
+  if (existing) return Promise.resolve(existing)
+  hlsLoader ??= new Promise<HlsConstructor>((resolve, reject) => {
+    const script = document.createElement('script'); script.src = HLS_JS_URL; script.async = true
+    script.onload = () => { const loaded = (window as unknown as { Hls?: HlsConstructor }).Hls; if (loaded) resolve(loaded); else reject(new Error('HLS_LOAD')) }
+    script.onerror = () => { hlsLoader = null; script.remove(); reject(new Error('HLS_LOAD')) }
+    document.head.append(script)
+  })
+  return hlsLoader
+}
+
+/** 브라우저의 직접 HLS 재생이 연결 단계에서 실패하면 hls.js 대체 재생으로 한 번 다시 시도한다. */
+function retryRadioWithHls() {
+  if (radioMode !== 'native' || radioForceHls || radioState !== 'loading') return false
+  radioForceHls = true; void startRadio()
+  return true
+}
+
+/** 현재 채널의 소스를 오디오에 연결한다. mp3 는 그대로, HLS(.m3u8)는 직접 재생하거나 hls.js 로 재생한다. */
+async function attachRadioSource(audio: HTMLAudioElement) {
+  const channel = radioChannel
+  if (!channel.hls) { radioMode = null; audio.src = channel.url; return }
+  if (!radioForceHls && audio.canPlayType('application/vnd.apple.mpegurl') !== '') { // Safari·iOS·일부 Android: HLS 직접 재생
+    radioMode = 'native'; audio.src = channel.url; return
+  }
+  const Hls = await loadHlsJs()
+  if (!Hls.isSupported()) throw new Error('HLS_UNSUPPORTED')
+  radioMode = 'hls'
+  const hls = new Hls({ lowLatencyMode: false }); radioHls = hls
+  hls.on(Hls.Events.ERROR, (_event, data) => {
+    if (!data.fatal || hls !== radioHls) return
+    if (radioRetries < 3 && data.type === Hls.ErrorTypes.NETWORK_ERROR) { radioRetries += 1; setRadioState('buffering'); hls.startLoad(); return }
+    if (radioRetries < 3 && data.type === Hls.ErrorTypes.MEDIA_ERROR) { radioRetries += 1; hls.recoverMediaError(); return }
+    failRadio(new Error(`HLS_FATAL:${data.details ?? data.type ?? ''}`))
+  })
+  hls.loadSource(channel.url); hls.attachMedia(audio)
+}
+
+function renderRadioChannels() {
+  const box = document.querySelector<HTMLElement>('#radio-channels')!
+  box.replaceChildren(...RADIO_CHANNELS.map((channel) => {
+    const button = document.createElement('button')
+    button.type = 'button'; button.className = 'radio-channel'
+    button.setAttribute('aria-pressed', String(channel.id === radioChannel.id))
+    button.innerHTML = '<strong></strong><small></small>'
+    button.querySelector('strong')!.textContent = channel.name
+    button.querySelector('small')!.textContent = channel.description
+    button.addEventListener('click', () => selectRadioChannel(channel.id))
+    return button
+  }))
+}
+
+function selectRadioChannel(id: string) {
+  if (id === radioChannel.id) return
+  const wasActive = radioState === 'playing' || radioState === 'buffering' || radioState === 'loading'
+  radioChannel = radioChannelById(id)
+  try { localStorage.setItem(RADIO_CHANNEL_KEY, radioChannel.id) } catch { /* 선택은 다음 방문에 기억하지 못해도 된다 */ }
+  radioForceHls = false
+  renderRadioChannels()
+  if (wasActive) void startRadio() // 듣던 중에 채널을 바꾸면 바로 새 채널로 이어서 재생한다
+  else if (radioState === 'error') setRadioState('idle')
 }
 
 function failRadio(reason: unknown) {
   const name = reason instanceof Error || reason instanceof DOMException ? reason.name : ''
+  const text = reason instanceof Error ? reason.message : String(reason ?? '')
   if (name === 'AbortError') return // 재생을 시작하던 중 일시정지/재시작해서 생긴 정상적인 중단
+  if (name !== 'NotAllowedError' && retryRadioWithHls()) return
   const mediaCode = radioAudio?.error?.code
   const message = name === 'NotAllowedError' ? '브라우저가 재생을 막았어요. 재생 버튼을 한 번 더 눌러 주세요.'
+    : text === 'HLS_LOAD' ? '이 브라우저는 HLS를 직접 재생하지 못하고, 대체 재생 모듈도 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
+    : text === 'HLS_UNSUPPORTED' ? '이 브라우저에서는 이 채널을 재생할 수 없어요. 최신 Chrome·Edge·Safari·Firefox에서 열어 주세요.'
+    : text.startsWith('HLS_FATAL') ? `방송에 연결하지 못했어요. 네트워크 상태를 확인하고 잠시 뒤 다시 시도해 주세요. (${text.replace('HLS_FATAL:', '').trim()})`
     : mediaCode === 2 ? '네트워크 오류로 방송이 끊겼어요. 연결을 확인하고 다시 시도해 주세요.'
     : mediaCode === 3 ? '방송 오디오를 해석하지 못했어요. 다시 시도해 주세요.'
     : mediaCode === 4 ? '방송에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 시도해 주세요.'
@@ -2831,7 +2936,7 @@ function failRadio(reason: unknown) {
 function getRadioAudio() {
   if (radioAudio) return radioAudio
   const audio = new Audio(); audio.preload = 'none'
-  audio.addEventListener('playing', () => { radioLastWall = performance.now(); radioLastTime = audio.currentTime; setRadioState('playing') })
+  audio.addEventListener('playing', () => { radioRetries = 0; radioLastWall = performance.now(); radioLastTime = audio.currentTime; setRadioState('playing') })
   audio.addEventListener('waiting', () => { if (radioState === 'playing') setRadioState('buffering') })
   audio.addEventListener('pause', () => { if (radioState === 'playing' || radioState === 'buffering' || radioState === 'loading') setRadioState('paused') })
   audio.addEventListener('ended', () => failRadio(new Error('방송이 끝났어요')))
@@ -2845,14 +2950,16 @@ function getRadioAudio() {
 
 async function startRadio() {
   const audio = getRadioAudio()
+  radioRetries = 0
   const attempt = ++radioAttempt
   teardownRadioStream() // 일시정지 후 재생하면 멈춘 지점이 아니라 현재 방송(라이브)에 다시 연결한다
   setRadioState('loading')
   try {
-    audio.src = RADIO_URL
+    await attachRadioSource(audio)
+    if (attempt !== radioAttempt || radioState !== 'loading') return // 연결 중에 일시정지했거나 다른 시도로 넘어간 경우
     if ('mediaSession' in navigator) {
       try {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: 'Slow English FM', artist: '인터넷 라디오', album: '석현이의 English' })
+        navigator.mediaSession.metadata = new MediaMetadata({ title: radioChannel.name, artist: '인터넷 라디오', album: '석현이의 English' })
         navigator.mediaSession.setActionHandler('play', () => { void startRadio() })
         navigator.mediaSession.setActionHandler('pause', pauseRadio)
       } catch { /* 일부 브라우저는 미디어 세션 일부 기능을 지원하지 않는다 */ }
@@ -2868,7 +2975,34 @@ function pauseRadio() {
   setRadioState('paused')
 }
 
+function openScripts(mode: 'listening' | 'reading' | 'manage') {
+  menuSubview.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
+  document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
+  learningDashboard.hidden = true
+  document.querySelector<HTMLElement>('#script-view')!.hidden = false
+  void scripts.show(mode)
+}
+
+/** 청해 메뉴의 뉴스 링크 칸. 주소가 없으면 '링크 준비 중'으로 비활성 표시한다. (주소는 src/news-links.ts 에서 설정) */
+function renderNewsLinks() {
+  const box = document.querySelector<HTMLElement>('#news-links')!
+  box.replaceChildren(...NEWS_LINKS.map((item) => {
+    const url = safeNewsUrl(item.url)
+    const tile = document.createElement(url ? 'a' : 'button')
+    tile.className = 'home-tile tile-news'
+    tile.innerHTML = '<span class="tile-icon"></span><span class="tile-title"></span><small></small>'
+    tile.querySelector('.tile-icon')!.textContent = item.icon
+    tile.querySelector('.tile-title')!.textContent = item.title
+    tile.querySelector('small')!.textContent = url ? `${item.description} ↗` : '링크 준비 중'
+    if (url) { const link = tile as HTMLAnchorElement; link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer' }
+    else { const button = tile as HTMLButtonElement; button.type = 'button'; button.disabled = true }
+    return tile
+  }))
+}
+
 function openRadio() {
+  renderRadioChannels()
   menuSubview.hidden = true
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
@@ -2982,6 +3116,8 @@ async function initialize() {
 
   if (words.length === 0) throw new Error('단어 데이터가 비어 있습니다.')
   loadRadioStats()
+  renderNewsLinks()
+  void scripts.preload()
   examStore = loadExamStore()
   if (examStore.inProgress) { // 시험 도중 앱이 닫힌 경우: 종료된 것으로 보고 0점으로 기록한다
     const startedAt = examStore.inProgress.startedAt
