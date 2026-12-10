@@ -963,3 +963,5 @@ a.menu-option:hover{border-color:#9fbea3}
 /* 뒤집기 시작과 동시에 앞면의 중요도 배지를 바로 숨긴다 */
 .flashcard-front .card-top { transform: none; transition: opacity .08s linear; }
 .flashcard.is-revealed .flashcard-front .card-top { opacity: 0; }
+.flashcard-front .back-meta { transition: opacity .08s linear; }
+.flashcard.is-revealed .flashcard-front .back-meta { opacity: 0; }
