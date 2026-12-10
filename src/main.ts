@@ -1997,7 +1997,7 @@ function renderQuiz() {
     const hiddenPositions = new Map((question.maskedIndices ?? []).map((position, hiddenIndex) => [position, hiddenIndex]))
     ;[...question.answer.word].forEach((char, position) => {
       const hiddenIndex = hiddenPositions.get(position)
-      if (hiddenIndex === undefined) { const visible = document.createElement('span'); visible.textContent = char; spelling.append(visible); return }
+      if (hiddenIndex === undefined) { const visible = document.createElement('span'); if (char === ' ') { visible.className = 'spelling-space'; visible.setAttribute('aria-hidden', 'true') } else visible.textContent = char; spelling.append(visible); return }
       const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = quizSpellResponses[quizIndex]?.[hiddenIndex] ?? ''; input.disabled = quizChecked[quizIndex]
       input.addEventListener('input', () => {
         input.value = input.value.slice(-1).toLowerCase()

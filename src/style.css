@@ -927,3 +927,7 @@ a.menu-option:hover{border-color:#9fbea3}
 .script-check{white-space:nowrap;font-size:14px;color:#46524a}
 .script-field-row{grid-template-columns:minmax(0,110px) minmax(0,1fr)}
 .script-player-options select{min-width:84px}
+
+/* 철자 완성: 숙어의 띄어쓰기를 빈 칸으로 보여 주고, 입력 글자를 크게 */
+.spelling-space { display: inline-block; width: 16px; flex: 0 0 auto; }
+.spelling-input { width: 36px; height: 50px; font-size: 28px !important; font-weight: 700; }
