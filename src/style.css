@@ -902,3 +902,14 @@ a.menu-option:hover{border-color:#9fbea3}
 .radio-channel[aria-pressed="true"]{border-color:var(--green);background:#eef7ee;box-shadow:0 0 0 2px rgba(79,138,91,.14)}
 :root[data-theme="dark"] .radio-channel{border-color:#344239;background:#1b251f;color:#e2e9e3}
 :root[data-theme="dark"] .radio-channel[aria-pressed="true"]{border-color:#5f9a6c;background:#223127}
+
+/* ── 헤더 레벨 영역: dls처럼 왼쪽으로 넓게, 레벨·칭호가 경험치 바 위 ───────────────── */
+.topbar { gap: 10px; }
+.topbar-brand { flex: 0 0 auto; }
+.topbar-actions { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
+.level-trigger { flex: 1 1 0 !important; width: auto !important; min-width: 0; max-width: 320px !important; grid-template-columns: 1fr !important; grid-template-rows: auto auto auto !important; row-gap: 3px !important; padding: 6px 10px !important; }
+#level-trigger-title { grid-column: 1 !important; grid-row: 1 !important; font-size: 12px !important; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.level-trigger .mini-xp-track { grid-column: 1 !important; grid-row: 2 !important; width: 100%; }
+#level-trigger-xp { grid-column: 1 !important; grid-row: 3 !important; font-size: 10px !important; white-space: nowrap; }
+@media (max-width: 520px) { .brand-name { font-size: 13px; } .header-avatar { width: 38px; height: 38px; } }
+@media (max-width: 380px) { #level-trigger-title { font-size: 11px !important; letter-spacing: -.03em; } .header-avatar { width: 34px; height: 34px; } }
