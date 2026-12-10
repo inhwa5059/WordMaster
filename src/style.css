@@ -965,3 +965,7 @@ a.menu-option:hover{border-color:#9fbea3}
 .flashcard.is-revealed .flashcard-front .card-top { opacity: 0; }
 .flashcard-front .back-meta { transition: opacity .08s linear; }
 .flashcard.is-revealed .flashcard-front .back-meta { opacity: 0; }
+.script-read-overview { margin: 10px 0 14px; }
+.script-read-fulltext { margin: 0 0 14px; padding: 14px; border: 1px solid #e2e8de; border-radius: 14px; background: #fff; font-size: 17px; line-height: 1.75; white-space: pre-wrap; }
+.script-read-overview .script-primary-button { width: 100%; }
+:root[data-theme="dark"] .script-read-fulltext { background: #1b251f; border-color: #344239; }

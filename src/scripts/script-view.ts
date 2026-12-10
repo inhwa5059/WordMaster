@@ -93,16 +93,20 @@ export const scriptViewHtml = `
 
       <div id="script-read-panel" hidden>
         <div class="intro"><h1 id="script-read-title"></h1><p id="script-read-meta" class="subtitle"></p></div>
-        <section class="script-player" aria-label="독해 진행">
-          <div class="script-progress-row"><strong id="script-read-progress-text"></strong><span id="script-read-percent"></span></div>
-          <div id="script-read-progress" class="script-progress" role="progressbar" aria-label="독해 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="script-read-progress-fill"></span></div>
-          <div class="script-player-options">
-            <button id="script-translation-all" class="script-link-button" type="button">번역 모두 보기</button>
-          </div>
-          <p id="script-read-status" class="script-message" role="status" aria-live="polite"></p>
+        <section id="script-read-overview" class="script-read-overview" aria-label="전체 스크립트">
+          <p id="script-read-fulltext" class="script-read-fulltext"></p>
+          <button id="script-read-detail-open" class="script-primary-button" type="button">문장별 번역 및 읽기</button>
         </section>
-        <ol id="script-read-sentences" class="script-read-sentences"></ol>
-        <p class="script-hint">번역은 처음엔 숨겨져 있어요. 먼저 문장을 읽어 본 뒤 “번역 보기”로 확인해 보세요. 번역 보기·모두 보기를 누르면 문장이 외부 번역 서비스(MyMemory)로 전송되고, 받은 번역은 이 브라우저에 저장돼요.</p>
+        <div id="script-read-detail" hidden>
+          <section class="script-player" aria-label="독해 도구">
+            <div class="script-player-options">
+              <button id="script-translation-all" class="script-link-button" type="button">번역 모두 보기</button>
+            </div>
+            <p id="script-read-status" class="script-message" role="status" aria-live="polite"></p>
+          </section>
+          <ol id="script-read-sentences" class="script-read-sentences"></ol>
+          <p class="script-hint">번역은 처음엔 숨겨져 있어요. 먼저 문장을 읽어 본 뒤 “번역 보기”로 확인해 보세요. 번역 보기·모두 보기를 누르면 문장이 외부 번역 서비스(MyMemory)로 전송되고, 받은 번역은 이 브라우저에 저장돼요.</p>
+        </div>
         <div class="script-form-actions">
           <button id="script-read-edit" class="script-secondary-button" type="button">스크립트 수정</button>
           <button id="script-read-complete" class="script-primary-button" type="button">독해 완료</button>
@@ -569,7 +573,7 @@ export function initScriptView(hooks: Hooks) {
   const readList = $('#script-read-sentences')
   const readStatus = $('#script-read-status')
   const translationAllButton = $<HTMLButtonElement>('#script-translation-all')
-  type ReadItem = { li: HTMLElement; body: HTMLElement; trans: HTMLElement; transButton: HTMLButtonElement; readButton: HTMLButtonElement; editor: HTMLElement }
+  type ReadItem = { li: HTMLElement; body: HTMLElement; trans: HTMLElement; transButton: HTMLButtonElement }
   let readItems: ReadItem[] = []
   let shown = new Set<number>() // 번역을 펼친 문장. 독해를 열 때마다 비워서 항상 숨긴 채로 시작한다.
   let bulkRunning = false
@@ -593,24 +597,12 @@ export function initScriptView(hooks: Hooks) {
   function renderReadMeta() {
     const script = findScript(studyId)
     if (!script) return
-    const total = script.sentences.length
-    const done = script.reading.readIndexes.length
-    const percent = total ? Math.round((done / total) * 100) : 0
+    $('#script-read-fulltext').textContent = script.sentences.join(' ')
     $('#script-read-title').textContent = script.title
     $('#script-read-meta').textContent = [script.level, script.topic, statusLabel(script, 'reading'), `최근 학습 ${formatDate(script.reading.lastStudiedAt)}`].filter(Boolean).join(' · ')
-    $('#script-read-progress-text').textContent = `읽음 ${done} / ${total} 문장`
-    $('#script-read-percent').textContent = `${percent}%`
-    $('#script-read-progress').setAttribute('aria-valuenow', String(percent))
-    $('#script-read-progress-fill').style.width = `${percent}%`
     const history = script.reading.completions.slice(-5).reverse().map(formatDate)
     $('#script-read-history').textContent = script.reading.completions.length ? `독해 완료 ${script.reading.completions.length}회 (최근: ${history.join(', ')})` : '아직 독해 완료 이력이 없어요.'
     $('#script-read-complete').textContent = script.reading.status === 'done' ? '한 번 더 독해 완료' : '독해 완료'
-    readItems.forEach((item, index) => {
-      const read = script.reading.readIndexes.includes(index)
-      item.li.classList.toggle('is-read', read)
-      item.readButton.textContent = read ? '✓ 읽음' : '읽음 표시'
-      item.readButton.setAttribute('aria-pressed', String(read))
-    })
   }
 
   function applyTranslationView(index: number) {
@@ -681,14 +673,6 @@ export function initScriptView(hooks: Hooks) {
     } finally { bulkRunning = false; translationAllButton.disabled = false; if (run === readRun) { const latest = findScript(studyId); if (latest) latest.sentences.forEach((_, index) => applyTranslationView(index)) } }
   }
 
-  async function toggleRead(index: number) {
-    const script = findScript(studyId)
-    if (!script) return
-    const set = new Set(script.reading.readIndexes)
-    if (set.has(index)) set.delete(index); else set.add(index)
-    try { await persist({ ...script, reading: withActivity(script, [...set].sort((a, b) => a - b)) }); renderReadMeta() } catch (error) { setReadStatus(error instanceof Error ? error.message : '저장하지 못했어요.', true) }
-  }
-
   function speakSentence(index: number) {
     const script = findScript(studyId)
     if (!script) return
@@ -710,38 +694,6 @@ export function initScriptView(hooks: Hooks) {
     void persist({ ...script, reading: withActivity(script) }).then(renderReadMeta).catch(() => { /* 기록 실패는 재생을 막지 않는다 */ })
   }
 
-  function toggleSentenceEditor(index: number) {
-    const item = readItems[index]
-    const script = findScript(studyId)
-    if (!item || !script) return
-    if (!item.editor.hidden) { item.editor.hidden = true; return }
-    item.editor.replaceChildren()
-    const makeField = (label: string, value: string, rows: number) => {
-      const wrap = el('label', 'script-field')
-      wrap.append(el('span', undefined, label))
-      const area = el('textarea'); area.rows = rows; area.value = value
-      wrap.append(area)
-      item.editor.append(wrap)
-      return area
-    }
-    const translationArea = makeField('번역', script.translations[index] ?? '', 2)
-    const message = el('p', 'script-message is-error')
-    const buttons = el('div', 'script-form-actions')
-    const cancel = el('button', 'script-secondary-button', '닫기'); cancel.type = 'button'
-    const save = el('button', 'script-primary-button', '저장'); save.type = 'button'
-    cancel.addEventListener('click', () => { item.editor.hidden = true })
-    save.addEventListener('click', () => {
-      void updateScript(script.id, (current) => ({
-        ...current,
-        translations: current.translations.map((value, i) => (i === index ? translationArea.value.trim() : value)),
-      })).then(() => { item.editor.hidden = true; applyTranslationView(index) }).catch((error) => { message.textContent = error instanceof Error ? error.message : '저장하지 못했어요.' })
-    })
-    buttons.append(cancel, save)
-    item.editor.append(message, buttons)
-    item.editor.hidden = false
-    translationArea.focus()
-  }
-
   function buildReadItems(script: ScriptRecord) {
     readList.replaceChildren()
     readItems = script.sentences.map((text, index) => {
@@ -760,13 +712,10 @@ export function initScriptView(hooks: Hooks) {
       }
       makeButton('🔊 듣기', () => speakSentence(index))
       const transButton = makeButton('번역 보기', () => void toggleTranslation(index))
-      const readButton = makeButton('읽음 표시', () => void toggleRead(index))
-      makeButton('수정', () => toggleSentenceEditor(index))
       const trans = el('p', 'script-read-translation'); trans.hidden = true
-      const editor = el('div', 'script-read-editor'); editor.hidden = true
-      li.append(head, actions, trans, editor)
+      li.append(head, actions, trans)
       readList.append(li)
-      return { li, body, trans, transButton, readButton, editor }
+      return { li, body, trans, transButton }
     })
   }
 
@@ -781,13 +730,12 @@ export function initScriptView(hooks: Hooks) {
     renderReadMeta()
     translationAllButton.textContent = '번역 모두 보기'
     setReadStatus('')
+    $('#script-read-overview').hidden = false; $('#script-read-detail').hidden = true // 처음에는 전체 스크립트만 보여 준다
   }
 
   async function completeReading() {
     const script = findScript(studyId)
     if (!script) return
-    const unread = script.sentences.length - script.reading.readIndexes.length
-    if (unread > 0 && !window.confirm(`아직 읽음 표시를 하지 않은 문장이 ${unread}개 있어요. 그래도 독해를 완료할까요?`)) return
     const now = new Date().toISOString()
     const alreadyToday = script.reading.completions.some((value) => localDateKey(value) === localDateKey(now))
     try {
@@ -839,6 +787,7 @@ export function initScriptView(hooks: Hooks) {
   hideText.addEventListener('change', () => sentencesEl.classList.toggle('is-hidden-text', hideText.checked))
   $('#script-edit').addEventListener('click', () => { editReturn = 'study'; openEdit(studyId) })
   $('#script-complete').addEventListener('click', () => void completeStudy())
+  $('#script-read-detail-open').addEventListener('click', () => { $('#script-read-overview').hidden = true; $('#script-read-detail').hidden = false; window.scrollTo({ top: 0 }) })
   $('#script-read-edit').addEventListener('click', () => { editReturn = 'read'; openEdit(studyId) })
   $('#script-read-complete').addEventListener('click', () => void completeReading())
   translationAllButton.addEventListener('click', () => void toggleAllTranslations())
