@@ -94,7 +94,7 @@ app.innerHTML = `
       </div>
       <div class="topbar-actions">
         <button id="level-trigger" class="level-trigger" type="button" aria-label="레벨과 경험치 확인" aria-haspopup="dialog">
-          <span id="level-trigger-title">Lv. 1</span><span class="mini-xp-track"><i id="level-trigger-fill"></i></span><small id="level-trigger-xp">0 / 50 XP</small>
+          <span id="level-trigger-title">Lv. 1</span><span class="mini-xp-track"><i id="level-trigger-fill"></i></span><small id="level-trigger-xp">0 / 30 XP</small>
         </button>
         <img id="header-dino" class="header-avatar" src="${import.meta.env.BASE_URL}img/level/1.svg" alt="" />
       </div>
@@ -106,7 +106,7 @@ app.innerHTML = `
       <h2 id="level-dialog-title">레벨 1 · 초보</h2>
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
-      <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
+      <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 30 XP</p>
       <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>독해 연습 완료 <b>+${READING_XP} XP</b> (스크립트당 하루 한 번)</p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기·어순 배열(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
@@ -599,8 +599,8 @@ function saveGameState() {
 function levelInfo() {
   let level = 1
   let progressXp = gameState.totalXp
-  let nextLevelXp = level * 50
-  while (progressXp >= nextLevelXp) { progressXp -= nextLevelXp; level += 1; nextLevelXp = level * 50 }
+  let nextLevelXp = level * 30
+  while (progressXp >= nextLevelXp) { progressXp -= nextLevelXp; level += 1; nextLevelXp = level * 30 }
   return { level, progressXp, nextLevelXp }
 }
 
