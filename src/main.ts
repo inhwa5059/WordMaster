@@ -1,3 +1,5 @@
+import { cleanSentence, makeOrderPuzzle, orderPrompt, splitWords } from './quiz-order'
+import type { OrderPuzzle } from './quiz-order'
 import './style.css'
 import { buildHighlightPattern } from './highlight.ts'
 import { HANJA_ITEMS, IDIOM_ITEMS } from './quiz-data.ts'
@@ -30,12 +32,13 @@ type CachedWords = { version?: string; words: Word[] }
 type Mark = 'hard' | 'good' | 'easy'
 type LearningRecord = { uid: number; mark: Mark; finalStudyDate: string }
 type StudyCard = { word: Word; review: boolean }
-type QuizMode = 'ko' | 'en' | 'listen' | 'speak' | 'spell' | 'cloze' | 'hanja' | 'idiom'
-const QUIZ_MODES: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell', 'cloze', 'hanja', 'idiom']
+type QuizMode = 'ko' | 'en' | 'listen' | 'speak' | 'spell' | 'cloze' | 'order' | 'hanja' | 'idiom'
+const QUIZ_MODES: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell', 'cloze', 'order', 'hanja', 'idiom']
 const choosesMeaning = (mode: QuizMode) => mode === 'ko' || mode === 'listen' || mode === 'hanja' || mode === 'idiom'
 const showsWordPrompt = (mode: QuizMode) => mode === 'ko' || mode === 'speak' || mode === 'hanja' || mode === 'idiom'
 type Cloze = { blank: string; full: string; korean?: string } // 예문(빈칸 / 원문) 과 한글 해석
-type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[]; cloze?: Cloze }
+type OrderInfo = { puzzle: OrderPuzzle; sentence: string; korean?: string }
+type QuizQuestion = { answer: Word; options: Word[]; maskedIndices?: number[]; cloze?: Cloze; order?: OrderInfo }
 type QuizHistoryEntry = { id: string; mode: QuizMode; completedAt: string; score: number; total: number }
 type GameState = { totalXp: number; attendanceDays: string[]; wordMissionDays: string[]; quizMissionDays: string[]; quizAnswersByDay: Record<string, number>; achievements: Record<string, string> }
 
@@ -55,7 +58,7 @@ const LEVEL_TITLES = ['길 잃은 루키', '알파벳 견습 마법사', '스펠
 type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; exampleFontSize: number; quizCounts: Record<QuizMode, number> }
 const EXAMPLE_FONT = { min: 13, max: 26 }
 const clampExampleFont = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.min(EXAMPLE_FONT.max, Math.max(EXAMPLE_FONT.min, Math.round(value))) : EXAMPLE_FONT.min
-const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, exampleFontSize: EXAMPLE_FONT.min, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10, cloze: 10, hanja: 10, idiom: 10 } }
+const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, exampleFontSize: EXAMPLE_FONT.min, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10, cloze: 10, order: 10, hanja: 10, idiom: 10 } }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; maxAlternatives: number
   start(): void; abort(): void
@@ -228,6 +231,7 @@ app.innerHTML = `
           <button id="start-speak-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">🎙</span><span class="qlb-title">말하기 퀴즈</span><small>10문제</small></button>
           <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⌨</span><span class="qlb-title">철자 완성</span><small>10문제</small></button>
           <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge">고난이도</em></span><small>10문제</small></button>
+          <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열</span><small>10문제</small></button>
         </div>
       </div>
     </section>
@@ -245,6 +249,7 @@ app.innerHTML = `
         <label class="setting-row"><span><strong>말하기 퀴즈</strong></span><select data-quiz-count="speak" aria-label="말하기 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>철자 완성</strong></span><select data-quiz-count="spell" aria-label="철자 완성 문제 수"></select></label>
         <label class="setting-row"><span><strong>알맞은 단어 찾기</strong><small>고난이도 · 정답 +2 XP / 오답 -1 XP</small></span><select data-quiz-count="cloze" aria-label="알맞은 단어 찾기 문제 수"></select></label>
+        <label class="setting-row"><span><strong>어순 배열</strong><small>예문의 연속 4단어 중 ★ 자리 찾기</small></span><select data-quiz-count="order" aria-label="어순 배열 문제 수"></select></label>
         <label class="setting-row"><span><strong>사자성어 퀴즈</strong></span><select data-quiz-count="idiom" aria-label="사자성어 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>한자 퀴즈</strong></span><select data-quiz-count="hanja" aria-label="한자 퀴즈 문제 수"></select></label>
       </section>
@@ -442,6 +447,7 @@ const startListenQuizButton = document.querySelector<HTMLButtonElement>('#start-
 const startSpeakQuizButton = document.querySelector<HTMLButtonElement>('#start-speak-quiz')!
 const startSpellQuizButton = document.querySelector<HTMLButtonElement>('#start-spell-quiz')!
 const startClozeQuizButton = document.querySelector<HTMLButtonElement>('#start-cloze-quiz')!
+const startOrderQuizButton = document.querySelector<HTMLButtonElement>('#start-order-quiz')!
 const quizHomeButton = document.querySelector<HTMLButtonElement>('#quiz-home')!
 const quizResultHomeButton = document.querySelector<HTMLButtonElement>('#quiz-result-home')!
 const quizRetryButton = document.querySelector<HTMLButtonElement>('#quiz-retry')!
@@ -983,7 +989,7 @@ const EXAM_MODES: QuizMode[] = ['ko', 'en', 'listen', 'cloze', 'idiom', 'hanja']
 const EXAM_PER_MODE = EXAM_QUESTIONS / EXAM_MODES.length
 const EXAM_XP_MIN_SCORE = 80
 const EXAM_XP_PER_POINT = 3
-const EXAM_TITLES: Record<QuizMode, string> = { ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' }
+const EXAM_TITLES: Record<QuizMode, string> = { ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', order: '어순 배열', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' }
 const EXAM_INSTRUCTIONS: Partial<Record<QuizMode, string>> = { ko: '영어 단어에 맞는 한글 뜻을 고르세요.', en: '한글 뜻에 맞는 영어 단어를 고르세요.', listen: '단어의 발음을 듣고 알맞은 뜻을 고르세요.', cloze: '빈칸에 들어갈 알맞은 단어를 고르세요.', hanja: '한자에 맞는 뜻을 고르세요.', idiom: '사자성어에 맞는 뜻을 고르세요.' }
 const ex = (selector: string) => document.querySelector<HTMLElement>(selector)!
 let examStore: ExamStore = emptyExamStore()
@@ -1367,13 +1373,13 @@ function loadQuizHistory(): QuizHistoryEntry[] {
 }
 
 function quizModeLabel(mode: QuizMode): string {
-  return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' })[mode]
+  return ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', order: '어순 배열', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' })[mode]
 }
 
 function updateQuizLaunchLabels() {
-  const modes: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell', 'cloze']
+  const modes: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell', 'cloze', 'order']
   modes.forEach((mode, index) => {
-    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpeakQuizButton, startSpellQuizButton, startClozeQuizButton][index]
+    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpeakQuizButton, startSpellQuizButton, startClozeQuizButton, startOrderQuizButton][index]
     let small = button.querySelector('small')
     if (!small) { small = document.createElement('small'); button.append(small) }
     small.textContent = `${settings.quizCounts[mode]}문제`
@@ -1752,6 +1758,7 @@ function quizPool(mode: QuizMode): Word[] {
   if (mode === 'idiom') return IDIOM_ITEMS
   const cached = quizPoolCache.get(mode)
   if (cached) return cached
+  if (mode === 'order') { const orderPool = scopedWords.filter((word) => orderSentences(word).length > 0); quizPoolCache.set(mode, orderPool); return orderPool }
   let pool = scopedWords
   if (mode === 'cloze') pool = pool.filter((word) => clozeOptions(word).length > 0)
   if (SAME_POS_MODES.includes(mode)) {
@@ -1771,6 +1778,28 @@ function quizPool(mode: QuizMode): Word[] {
   return pool
 }
 
+/** 어순 배열에 쓸 예문: 5~20단어. */
+function orderSentences(word: Word): Array<{ sentence: string; korean?: string }> {
+  const result: Array<{ sentence: string; korean?: string }> = []
+  ;(word.examples ?? []).forEach((example, index) => {
+    const sentence = cleanSentence(example)
+    const count = splitWords(sentence).length
+    if (count >= 5 && count <= 20) result.push({ sentence, korean: word.exampleMeanings?.[index] || undefined })
+  })
+  return result
+}
+
+let orderIdSeed = -1
+function makeOrderQuestion(owner: Word): QuizQuestion | null {
+  for (const { sentence, korean } of shuffled(orderSentences(owner))) {
+    const puzzle = makeOrderPuzzle(splitWords(sentence))
+    if (!puzzle) continue
+    const options = puzzle.chunks.map((text): Word => ({ ...owner, id: orderIdSeed--, word: text, meaning: '', examples: undefined, exampleMeanings: undefined }))
+    return { answer: options[puzzle.star], options: shuffled(options), order: { puzzle, sentence, korean } }
+  }
+  return null
+}
+
 function makeClozeQuestion(answer: Word): QuizQuestion {
   // 보기: 문장에 이미 나온 단어는 빼고, 같은 품사의 단어만 고른다. 후보가 가장 많은 문장을 쓴다.
   const attempts = shuffled(clozeOptions(answer)).map((cloze) => {
@@ -1784,6 +1813,7 @@ function makeClozeQuestion(answer: Word): QuizQuestion {
 function makeQuizQuestions(mode: QuizMode, count = settings.quizCounts[mode]): QuizQuestion[] {
   const pool = quizPool(mode)
   const answers = shuffled(pool).slice(0, count)
+  if (mode === 'order') return answers.flatMap((owner) => makeOrderQuestion(owner) ?? [])
   if (mode === 'cloze') return answers.map(makeClozeQuestion)
   return answers.map((answer) => {
     const getChoiceText = (word: Word) => choosesMeaning(mode) ? word.meaning : word.word
@@ -1847,7 +1877,7 @@ function renderQuiz() {
   if (!mode) return
   quizPlay.hidden = quizComplete
   quizResult.hidden = !quizComplete
-  quizTitle.textContent = ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' })[mode]
+  quizTitle.textContent = ({ ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', order: '어순 배열', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' })[mode]
 
   if (quizComplete) {
     const correctCount = quizQuestions.reduce((count, question, index) => count + Number(mode === 'spell'
@@ -1893,7 +1923,7 @@ function renderQuiz() {
         : selectedId === question.answer.id
       if (isCorrect) return []
       const selected = question.options.find((option) => option.id === selectedId)
-      const prompt = mode === 'cloze' ? (question.cloze?.blank ?? question.answer.word) : mode === 'idiom' ? `${question.answer.word} (${question.answer.note})` : mode === 'ko' || mode === 'listen' || mode === 'speak' || mode === 'hanja' ? question.answer.word : question.answer.meaning
+      const prompt = mode === 'order' && question.order ? orderPrompt(question.order.puzzle) : mode === 'cloze' ? (question.cloze?.blank ?? question.answer.word) : mode === 'idiom' ? `${question.answer.word} (${question.answer.note})` : mode === 'ko' || mode === 'listen' || mode === 'speak' || mode === 'hanja' ? question.answer.word : question.answer.meaning
       const expected = choosesMeaning(mode) ? question.answer.meaning : question.answer.word
       const spelling = [...question.answer.word]
       question.maskedIndices?.forEach((letterIndex, hiddenIndex) => { spelling[letterIndex] = quizSpellResponses[index]?.[hiddenIndex] || '＿' })
@@ -1933,11 +1963,11 @@ function renderQuiz() {
     const correct = mode === 'spell' ? quizSpellResponses[index]?.join('').toLowerCase() === item.maskedIndices?.map((letterIndex) => item.answer.word[letterIndex]).join('').toLowerCase() : quizAnswers[index] === item.answer.id
     const mark = document.createElement('span'); mark.className = `quiz-answer-mark${checked ? correct ? ' is-correct' : ' is-wrong' : ''}`; mark.textContent = checked ? correct ? '○' : '×' : '·'; mark.setAttribute('aria-label', `${index + 1}번 ${checked ? correct ? '정답' : '오답' : '미채점'}`); return mark
   }))
-  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : mode === 'speak' ? '화면에 나온 영어 단어를 마이크에 대고 말하세요. 최대 세 번 시도할 수 있어요.' : mode === 'hanja' ? '한자를 보고 알맞은 훈(뜻)과 음(소리)을 고르세요.' : mode === 'idiom' ? '사자성어를 보고 알맞은 뜻을 고르세요.' : mode === 'cloze' ? '예문의 빈칸에 들어갈 알맞은 단어를 고르세요. (고난이도)' : '뜻을 보고 가려진 철자를 채우세요.'
-  quizQuestionEl.textContent = mode === 'cloze' && question.cloze ? (quizChecked[quizIndex] ? question.cloze.full : question.cloze.blank) : showsWordPrompt(mode) ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
+  quizInstruction.textContent = mode === 'ko' ? '영어 단어에 맞는 한글 뜻을 고르세요.' : mode === 'en' ? '한글 뜻에 맞는 영어 단어를 고르세요.' : mode === 'listen' ? '단어의 발음을 듣고 알맞은 뜻을 고르세요.' : mode === 'speak' ? '화면에 나온 영어 단어를 마이크에 대고 말하세요. 최대 세 번 시도할 수 있어요.' : mode === 'hanja' ? '한자를 보고 알맞은 훈(뜻)과 음(소리)을 고르세요.' : mode === 'idiom' ? '사자성어를 보고 알맞은 뜻을 고르세요.' : mode === 'cloze' ? '예문의 빈칸에 들어갈 알맞은 단어를 고르세요. (고난이도)' : mode === 'order' ? '연속된 네 단어가 가려져 있어요. ★ 자리에 들어갈 단어를 고르세요.' : '뜻을 보고 가려진 철자를 채우세요.'
+  quizQuestionEl.textContent = mode === 'order' && question.order ? (quizChecked[quizIndex] ? question.order.sentence : orderPrompt(question.order.puzzle)) : mode === 'cloze' && question.cloze ? (quizChecked[quizIndex] ? question.cloze.full : question.cloze.blank) : showsWordPrompt(mode) ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
   quizQuestionEl.classList.toggle('is-listen-prompt', mode === 'listen' || mode === 'speak')
   quizQuestionEl.classList.toggle('is-hanja-prompt', mode === 'hanja' || mode === 'idiom')
-  quizQuestionEl.classList.toggle('is-cloze-prompt', mode === 'cloze')
+  quizQuestionEl.classList.toggle('is-cloze-prompt', mode === 'cloze' || mode === 'order')
   quizQuestionEl.style.fontSize = ''; quizQuestionEl.style.whiteSpace = ''
   if (mode === 'en' || mode === 'spell') fitQuestionToCard() // 긴 한글 뜻은 폭에 맞게 글꼴을 줄인다
   quizQuestionEl.parentElement?.querySelector('.quiz-question-sub')?.remove()
@@ -1949,6 +1979,11 @@ function renderQuiz() {
   if (mode === 'cloze' && question.cloze?.korean) {
     const sub = document.createElement('p')
     sub.className = 'quiz-question-sub'; sub.textContent = question.cloze.korean
+    quizQuestionEl.after(sub)
+  }
+  if (mode === 'order' && question.order?.korean && quizChecked[quizIndex]) {
+    const sub = document.createElement('p')
+    sub.className = 'quiz-question-sub'; sub.textContent = question.order.korean
     quizQuestionEl.after(sub)
   }
   const selectedId = quizAnswers[quizIndex]
@@ -2048,7 +2083,7 @@ function renderQuiz() {
   }))
   const checked = quizChecked[quizIndex]
   // 단어 퀴즈(뜻 고르기·단어 고르기·듣기·알맞은 단어 찾기): 정답을 확인하면 정답/오답과 관계없이 해당 단어를 카드로 보여 준다.
-  if (checked && mode !== 'hanja' && mode !== 'idiom') renderQuizWordCard(question.answer)
+  if (checked && mode !== 'hanja' && mode !== 'idiom' && mode !== 'order') renderQuizWordCard(question.answer)
   quizFeedback.textContent = !checked ? selectedId === null ? '보기를 선택하세요.' : '답을 골랐어요. 정답 확인을 눌러 채점하세요.' : selectedId === question.answer.id ? '⭕ 정답이에요!' : `❌ 오답이에요. 정답은 ${choosesMeaning(mode) ? question.answer.meaning : question.answer.word} 입니다.`
   quizNextButton.disabled = selectedId === null
   quizNextButton.textContent = !checked ? '정답 확인' : quizIndex === quizQuestions.length - 1 ? '결과 보기' : '다음 문제'
@@ -2323,6 +2358,7 @@ startListenQuizButton.addEventListener('click', () => startQuiz('listen'))
 startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 startClozeQuizButton.addEventListener('click', () => startQuiz('cloze'))
+startOrderQuizButton.addEventListener('click', () => startQuiz('order'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => startStudy('all'))
 type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'news' | 'stats'
 
