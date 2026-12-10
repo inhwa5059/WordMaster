@@ -920,3 +920,10 @@ a.menu-option:hover{border-color:#9fbea3}
 .review-subtiles.menu-list[hidden] { display: none; }
 .news-links { display: grid; }
 .review-subtiles.menu-list .home-tile { min-height: 62px; padding: 9px 14px; }
+
+/* 모바일 입력창 자동 확대 방지(16px 미만이면 확대됨) + 청해/독해 체크박스 배치 */
+@media(max-width:820px){input,textarea,select{font-size:16px!important}input[type="checkbox"],input[type="radio"],input[type="range"]{font-size:inherit!important}}
+.script-check input,.script-categories input[type="checkbox"]{width:auto!important;min-height:0;margin:0;padding:0;flex:0 0 auto}
+.script-check{white-space:nowrap;font-size:14px;color:#46524a}
+.script-field-row{grid-template-columns:minmax(0,110px) minmax(0,1fr)}
+.script-player-options select{min-width:84px}
