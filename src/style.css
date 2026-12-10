@@ -981,3 +981,9 @@ a.menu-option:hover{border-color:#9fbea3}
 .script-original div, .script-original-translation { font-size: calc(var(--listening-font-size, 15px) * .9); }
 .script-read-text, .script-read-fulltext { font-size: var(--reading-font-size, 17px); }
 .script-read-translation { font-size: calc(var(--reading-font-size, 17px) * .765); }
+
+/* 철자 완성: 고정폭 글꼴, 보이는 글자와 입력 칸의 크기·간격을 맞춘다 */
+.spelling-word { gap: 2px; font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace; font-size: 28px; letter-spacing: 0; }
+.spelling-word > span:not(.spelling-space) { display: inline-block; width: 24px; height: 50px; line-height: 50px; text-align: center; font-size: 28px; font-weight: 700; }
+.spelling-input { width: 24px; height: 50px; padding: 0; font-family: inherit; font-size: 28px !important; letter-spacing: 0; }
+.spelling-space { width: 12px; }
