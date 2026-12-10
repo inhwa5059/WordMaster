@@ -55,10 +55,17 @@ const BASE_DINO_IMAGE = `${import.meta.env.BASE_URL}img/studying_dino.jfif`
 // 레벨별 공룡 이미지가 준비되면 각 값을 `${import.meta.env.BASE_URL}img/level-novice.png` 등으로 바꾸세요.
 /** 3레벨마다 칭호와 공룡 그림이 바뀐다 (public/img/level/1~10.svg) */
 const LEVEL_TITLES = ['길 잃은 루키', '알파벳 견습 마법사', '스펠링 수습 기사', '보카 모험가', '그래머 레인저', '센텐스 소서러', '어휘의 팔라딘', '워드 아크메이지', '잉글리시 드래곤 슬레이어', '전설의 워드 마스터']
-type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; exampleFontSize: number; quizCounts: Record<QuizMode, number> }
+type AppSettings = { autoPlayWord: boolean; autoShowExamples: boolean; darkMode: boolean; exampleFontSize: number; readingFontSize: number; listeningFontSize: number; quizCounts: Record<QuizMode, number> }
 const EXAMPLE_FONT = { min: 13, max: 26 }
+// 기본(가장 작은) 크기에서 최대 2배까지 키울 수 있다
+const SCRIPT_FONTS = {
+  reading: { min: 17, max: 34, label: '독해 스크립트', cssVar: '--reading-font-size', key: 'readingFontSize' },
+  listening: { min: 15, max: 30, label: '청해 스크립트', cssVar: '--listening-font-size', key: 'listeningFontSize' },
+} as const
+type ScriptFontKind = keyof typeof SCRIPT_FONTS
+const clampScriptFont = (kind: ScriptFontKind, value: unknown) => { const { min, max } = SCRIPT_FONTS[kind]; return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : min }
 const clampExampleFont = (value: unknown) => typeof value === 'number' && Number.isFinite(value) ? Math.min(EXAMPLE_FONT.max, Math.max(EXAMPLE_FONT.min, Math.round(value))) : EXAMPLE_FONT.min
-const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, exampleFontSize: EXAMPLE_FONT.min, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10, cloze: 10, order: 10, hanja: 10, idiom: 10 } }
+const DEFAULT_SETTINGS: AppSettings = { autoPlayWord: true, autoShowExamples: false, darkMode: false, exampleFontSize: EXAMPLE_FONT.min, readingFontSize: SCRIPT_FONTS.reading.min, listeningFontSize: SCRIPT_FONTS.listening.min, quizCounts: { ko: 20, en: 20, listen: 10, speak: 10, spell: 10, cloze: 10, order: 10, hanja: 10, idiom: 10 } }
 type SpeechRecognitionLike = {
   lang: string; interimResults: boolean; maxAlternatives: number
   start(): void; abort(): void
@@ -230,7 +237,7 @@ app.innerHTML = `
     </section>
     <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
         <h1 id="settings-title">설정</h1>
-        <section class="settings-group" aria-labelledby="appearance-settings-title"><h2 id="appearance-settings-title">화면</h2><label class="setting-row"><span><strong>예문·해석 글자 크기</strong><small id="example-font-value"></small></span><input id="setting-example-font" class="range-input" type="range" min="13" max="26" step="1" aria-label="예문·해석 글자 크기"></label><label class="setting-row"><span><strong>다크 모드</strong><small>어두운 배경과 밝은 글씨를 사용해요.</small></span><input id="setting-dark-mode" type="checkbox" role="switch"></label></section>
+        <section class="settings-group" aria-labelledby="appearance-settings-title"><h2 id="appearance-settings-title">화면</h2><label class="setting-row"><span><strong>예문·해석 글자 크기</strong><small id="example-font-value"></small></span><input id="setting-example-font" class="range-input" type="range" min="13" max="26" step="1" aria-label="예문·해석 글자 크기"></label>${(Object.keys(SCRIPT_FONTS) as ScriptFontKind[]).map((kind) => `<label class="setting-row"><span><strong>${SCRIPT_FONTS[kind].label} 글자 크기</strong><small id="script-font-${kind}-value"></small></span><input id="setting-script-font-${kind}" class="range-input" type="range" min="${SCRIPT_FONTS[kind].min}" max="${SCRIPT_FONTS[kind].max}" step="1" aria-label="${SCRIPT_FONTS[kind].label} 글자 크기"></label>`).join('')}<label class="setting-row"><span><strong>다크 모드</strong><small>어두운 배경과 밝은 글씨를 사용해요.</small></span><input id="setting-dark-mode" type="checkbox" role="switch"></label></section>
       <section class="settings-group" aria-labelledby="study-settings-title"><h2 id="study-settings-title">단어 학습</h2>
         <label class="setting-row"><span><strong>단어 자동 재생</strong><small>학습을 시작하거나 다음 단어로 넘어갈 때 발음을 재생해요.</small></span><input id="setting-auto-play" type="checkbox" role="switch"></label>
         <label class="setting-row"><span><strong>예시 자동 보기</strong><small>단어 카드에서 예문을 자동으로 펼쳐요.</small></span><input id="setting-auto-examples" type="checkbox" role="switch"></label>
@@ -557,6 +564,8 @@ function loadSettings(): AppSettings {
       autoShowExamples: typeof saved.autoShowExamples === 'boolean' ? saved.autoShowExamples : DEFAULT_SETTINGS.autoShowExamples,
       darkMode: typeof saved.darkMode === 'boolean' ? saved.darkMode : DEFAULT_SETTINGS.darkMode,
       exampleFontSize: clampExampleFont(saved.exampleFontSize),
+      readingFontSize: clampScriptFont('reading', saved.readingFontSize),
+      listeningFontSize: clampScriptFont('listening', saved.listeningFontSize),
       quizCounts: Object.fromEntries(QUIZ_MODES.map((mode) => {
         const value = saved.quizCounts?.[mode]
         return [mode, Number.isInteger(value) && value! >= 10 && value! <= 30 ? value : DEFAULT_SETTINGS.quizCounts[mode]]
@@ -675,6 +684,12 @@ function renderTileStatus() {
 }
 
 function applyExampleFont() {
+  for (const kind of Object.keys(SCRIPT_FONTS) as ScriptFontKind[]) {
+    const info = SCRIPT_FONTS[kind]; const value = settings[info.key]
+    document.documentElement.style.setProperty(info.cssVar, `${value}px`)
+    document.querySelector<HTMLInputElement>(`#setting-script-font-${kind}`)!.value = String(value)
+    document.querySelector<HTMLElement>(`#script-font-${kind}-value`)!.textContent = `${value}px${value === info.min ? ' (기본)' : ''}`
+  }
   document.documentElement.style.setProperty('--example-font-size', `${settings.exampleFontSize}px`)
   document.querySelector<HTMLInputElement>('#setting-example-font')!.value = String(settings.exampleFontSize)
   document.querySelector<HTMLElement>('#example-font-value')!.textContent = `${settings.exampleFontSize}px${settings.exampleFontSize === EXAMPLE_FONT.min ? ' (기본)' : ''}`
@@ -758,6 +773,9 @@ document.querySelector<HTMLButtonElement>('#nav-home')!.addEventListener('click'
 document.querySelector<HTMLButtonElement>('#nav-scope')!.addEventListener('click', showScope)
 document.querySelector<HTMLButtonElement>('#nav-settings')!.addEventListener('click', showSettings)
 document.querySelector<HTMLInputElement>('#setting-dark-mode')!.addEventListener('change', (event) => { settings.darkMode = (event.currentTarget as HTMLInputElement).checked; document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'; saveSettings() })
+for (const kind of Object.keys(SCRIPT_FONTS) as ScriptFontKind[]) {
+  document.querySelector<HTMLInputElement>(`#setting-script-font-${kind}`)!.addEventListener('input', (event) => { settings[SCRIPT_FONTS[kind].key] = clampScriptFont(kind, Number((event.currentTarget as HTMLInputElement).value)); saveSettings(); applyExampleFont() })
+}
 document.querySelector<HTMLInputElement>('#setting-example-font')!.addEventListener('input', (event) => { settings.exampleFontSize = clampExampleFont(Number((event.currentTarget as HTMLInputElement).value)); saveSettings(); applyExampleFont() })
 document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener('change', (event) => { settings.autoPlayWord = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })

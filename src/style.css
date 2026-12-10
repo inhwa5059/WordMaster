@@ -975,3 +975,9 @@ a.menu-option:hover{border-color:#9fbea3}
 .script-list-stars { color: #e0a418; font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
 .script-original-heading { margin: 14px 0 6px; font-size: 14px; }
 .script-original-translation { margin: 0 0 10px; line-height: 1.7; white-space: pre-wrap; }
+
+/* 설정의 독해·청해 스크립트 글자 크기 */
+.script-sentence button { font-size: var(--listening-font-size, 15px); }
+.script-original div, .script-original-translation { font-size: calc(var(--listening-font-size, 15px) * .9); }
+.script-read-text, .script-read-fulltext { font-size: var(--reading-font-size, 17px); }
+.script-read-translation { font-size: calc(var(--reading-font-size, 17px) * .765); }
