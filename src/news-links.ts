@@ -3,8 +3,8 @@
 export type NewsLink = { title: string; description: string; icon: string; url: string }
 
 export const NEWS_LINKS: NewsLink[] = [
+  { title: 'EBS English', description: 'EBS 영어 사이트 열기', icon: '📰', url: 'https://www.ebse.co.kr/apps/online/paperView.do?course_id=ECLIP000001982' },
   { title: 'TIME for Kids', description: 'TIME for Kids 사이트 열기', icon: '🗞️', url: 'https://www.timeforkids.com/' },
-  { title: 'Breaking News English', description: 'Breaking News English 사이트 열기', icon: '📰', url: 'https://breakingnewsenglish.com/' },
 ]
 
 /** http(s) 주소만 허용한다. */
