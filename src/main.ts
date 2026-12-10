@@ -352,7 +352,7 @@ app.innerHTML = `
       <button id="exam-home" class="back-button" type="button"><span aria-hidden="true">←</span> 메인 메뉴</button>
       <div id="exam-intro">
         <h1 id="exam-title">종합 테스트</h1><p class="subtitle">6가지 퀴즈 유형에서 총 ${EXAM_QUESTIONS}문제가 나와요. 제한 시간은 ${EXAM_MINUTES}분, 하루 최대 ${EXAM_DAILY_LIMIT}번까지 응시할 수 있어요.</p>
-        <ul class="exam-rules"><li>뜻 고르기 · 단어 고르기 · 듣기 · 알맞은 단어 찾기 · 사자성어 · 한자에서 5문제씩 나와요. (학습 범위가 적용돼요)</li><li>시작하면 중간에 나갈 수 없고, 나가면 그 자리에서 시험이 종료돼요.</li><li>정답은 시험이 끝난 뒤에 알려 드려요.</li><li>80점 이상이면 점수 × 3 만큼 경험치를 받아요.</li></ul>
+        <ul class="exam-rules"><li>뜻 고르기 · 단어 고르기 · 듣기 · 철자 완성 · 알맞은 단어 찾기 · 어순 배열에서 5문제씩 나와요. (학습 범위가 적용돼요)</li><li>시작하면 중간에 나갈 수 없고, 나가면 그 자리에서 시험이 종료돼요.</li><li>정답은 시험이 끝난 뒤에 알려 드려요.</li><li>80점 이상이면 점수 × 3 만큼 경험치를 받아요.</li></ul>
         <p id="exam-attempts" class="exam-attempts"></p>
         <button id="exam-start" class="quiz-next" type="button">시험 시작</button>
         <h3 class="exam-heading">점수 향상 그래프</h3><div id="exam-chart" class="exam-chart"></div>
@@ -985,16 +985,18 @@ document.querySelector<HTMLButtonElement>('#nav-achievements')!.addEventListener
 
 // ---- 종합 테스트 ----
 type ExamQuestion = QuizQuestion & { mode: QuizMode }
-const EXAM_MODES: QuizMode[] = ['ko', 'en', 'listen', 'cloze', 'idiom', 'hanja']
+const EXAM_MODES: QuizMode[] = ['ko', 'en', 'listen', 'spell', 'cloze', 'order'] // 유형별 5문제, 총 30문제
 const EXAM_PER_MODE = EXAM_QUESTIONS / EXAM_MODES.length
 const EXAM_XP_MIN_SCORE = 80
 const EXAM_XP_PER_POINT = 3
 const EXAM_TITLES: Record<QuizMode, string> = { ko: '뜻 고르기', en: '단어 고르기', listen: '듣기 퀴즈', speak: '말하기 퀴즈', spell: '철자 완성', cloze: '알맞은 단어 찾기', order: '어순 배열', hanja: '한자 퀴즈', idiom: '사자성어 퀴즈' }
-const EXAM_INSTRUCTIONS: Partial<Record<QuizMode, string>> = { ko: '영어 단어에 맞는 한글 뜻을 고르세요.', en: '한글 뜻에 맞는 영어 단어를 고르세요.', listen: '단어의 발음을 듣고 알맞은 뜻을 고르세요.', cloze: '빈칸에 들어갈 알맞은 단어를 고르세요.', hanja: '한자에 맞는 뜻을 고르세요.', idiom: '사자성어에 맞는 뜻을 고르세요.' }
+const EXAM_INSTRUCTIONS: Partial<Record<QuizMode, string>> = { ko: '영어 단어에 맞는 한글 뜻을 고르세요.', en: '한글 뜻에 맞는 영어 단어를 고르세요.', listen: '단어의 발음을 듣고 알맞은 뜻을 고르세요.', spell: '뜻을 보고 가려진 철자를 채우세요.', cloze: '빈칸에 들어갈 알맞은 단어를 고르세요.', order: '연속된 네 단어가 가려져 있어요. ★ 자리에 들어갈 단어를 고르세요.', hanja: '한자에 맞는 뜻을 고르세요.', idiom: '사자성어에 맞는 뜻을 고르세요.' }
 const ex = (selector: string) => document.querySelector<HTMLElement>(selector)!
 let examStore: ExamStore = emptyExamStore()
 let examQuestions: ExamQuestion[] = []
 let examAnswers: Array<number | null> = []
+let examSpell: string[][] = [] // 철자 완성 답안(문제별 입력 글자)
+const spellText = (question: QuizQuestion, letters: string[]) => { const chars = [...question.answer.word]; question.maskedIndices?.forEach((position, hidden) => { chars[position] = letters[hidden] || '＿' }); return chars.join('') }
 let examIndex = 0
 let examRunning = false
 let examStarting = false
@@ -1083,7 +1085,7 @@ function startExam() {
     examStore.attempts[day] = (examStore.attempts[day] ?? 0) + 1
     examStore.inProgress = { day, startedAt: new Date().toISOString() }
     saveExamStore(examStore)
-    examQuestions = next; examAnswers = Array(next.length).fill(null); examIndex = 0; examResult = null; examRunning = true
+    examQuestions = next; examAnswers = Array(next.length).fill(null); examSpell = next.map((question) => (question.maskedIndices ?? []).map(() => '')); examIndex = 0; examResult = null; examRunning = true
     examDeadline = Date.now() + EXAM_MINUTES * 60 * 1000
     window.clearInterval(examTimerId); examTimerId = window.setInterval(updateExamTimer, 500)
     ex('#exam-intro').hidden = true; ex('#exam-result').hidden = true; ex('#exam-play').hidden = false
@@ -1111,18 +1113,49 @@ function renderExamQuestion(autoPlay = false) {
   }))
   ex('#exam-instruction').textContent = `[${EXAM_TITLES[mode]}] ${EXAM_INSTRUCTIONS[mode] ?? ''}`
   const questionEl = ex('#exam-question')
-  questionEl.textContent = mode === 'cloze' && question.cloze ? question.cloze.blank : showsWordPrompt(mode) ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
+  questionEl.textContent = mode === 'order' && question.order ? orderPrompt(question.order.puzzle) : mode === 'cloze' && question.cloze ? question.cloze.blank : showsWordPrompt(mode) ? question.answer.word : mode === 'listen' ? '발음을 듣고 뜻을 골라 보세요' : question.answer.meaning
   questionEl.classList.toggle('is-listen-prompt', mode === 'listen')
   questionEl.classList.toggle('is-hanja-prompt', mode === 'hanja' || mode === 'idiom')
-  questionEl.classList.toggle('is-cloze-prompt', mode === 'cloze')
+  questionEl.classList.toggle('is-cloze-prompt', mode === 'cloze' || mode === 'order')
   const card = ex('#exam-card')
   card.querySelectorAll('.quiz-question-sub, .listen-play').forEach((node) => node.remove())
-  const sub = mode === 'idiom' ? question.answer.note : mode === 'cloze' ? question.cloze?.korean : ''
+  const sub = mode === 'idiom' ? question.answer.note : mode === 'cloze' ? question.cloze?.korean : mode === 'order' ? question.order?.korean : ''
   if (sub) { const subEl = document.createElement('p'); subEl.className = 'quiz-question-sub'; subEl.textContent = sub; questionEl.after(subEl) }
   if (mode === 'listen') {
     const play = document.createElement('button'); play.className = 'listen-play'; play.type = 'button'; play.textContent = '▶ 발음 듣기'
     play.addEventListener('click', () => speakQuizWord(question.answer)); card.append(play)
     if (autoPlay) speakQuizWord(question.answer)
+  }
+  if (mode === 'spell') {
+    const spelling = document.createElement('div'); spelling.className = 'spelling-word'
+    const letters = examSpell[examIndex]
+    const hiddenPositions = new Map((question.maskedIndices ?? []).map((position, hiddenIndex) => [position, hiddenIndex]))
+    const sync = () => {
+      const filled = letters.every((letter) => letter)
+      const correct = letters.join('').toLowerCase() === (question.maskedIndices ?? []).map((position) => question.answer.word[position]).join('').toLowerCase()
+      examAnswers[examIndex] = filled ? (correct ? question.answer.id : -1) : null // -1: 입력은 했지만 오답
+      ex('#exam-marks').children[examIndex]?.classList.toggle('is-selected', filled)
+      const mark = ex('#exam-marks').children[examIndex]; if (mark) mark.textContent = filled ? '●' : '○'
+      ex('#exam-next').textContent = examIndex === examQuestions.length - 1 ? '제출' : filled ? '다음 문제' : '건너뛰기'
+    }
+    ;[...question.answer.word].forEach((char, position) => {
+      const hiddenIndex = hiddenPositions.get(position)
+      if (hiddenIndex === undefined) { const visible = document.createElement('span'); if (char === ' ') { visible.className = 'spelling-space'; visible.setAttribute('aria-hidden', 'true') } else visible.textContent = char; spelling.append(visible); return }
+      const input = document.createElement('input'); input.className = 'spelling-input'; input.type = 'text'; input.maxLength = 1; input.autocomplete = 'off'; input.autocapitalize = 'off'; input.setAttribute('aria-label', `숨겨진 철자 ${hiddenIndex + 1}`); input.value = letters[hiddenIndex] ?? ''
+      input.addEventListener('input', () => {
+        input.value = input.value.slice(-1).toLowerCase(); letters[hiddenIndex] = input.value; sync()
+        if (input.value) spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex + 1]?.focus()
+      })
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Backspace') return
+        if (input.value) { event.preventDefault(); input.value = ''; letters[hiddenIndex] = ''; sync() } else spelling.querySelectorAll<HTMLInputElement>('.spelling-input')[hiddenIndex - 1]?.focus()
+      })
+      spelling.append(input)
+    })
+    ex('#exam-options').replaceChildren(spelling)
+    ;(ex('#exam-prev') as HTMLButtonElement).disabled = examIndex === 0
+    ex('#exam-next').textContent = examIndex === examQuestions.length - 1 ? '제출' : letters.every((letter) => letter) ? '다음 문제' : '건너뛰기'
+    return
   }
   ex('#exam-options').replaceChildren(...question.options.map((option, optionIndex) => {
     const button = document.createElement('button'); button.className = `quiz-option${selected === option.id ? ' is-selected' : ''}`; button.type = 'button'
@@ -1171,8 +1204,8 @@ function renderExamResult() {
     const mode = question.mode
     const item = document.createElement('article'); item.className = 'quiz-review-item'
     const heading = document.createElement('h3')
-    heading.textContent = `${index + 1}. [${EXAM_TITLES[mode]}] ${mode === 'cloze' ? (question.cloze?.blank ?? question.answer.word) : showsWordPrompt(mode) || mode === 'listen' ? question.answer.word : question.answer.meaning}`
-    const mine = document.createElement('p'); mine.textContent = `내 답: ${picked ? examOptionLabel(picked, mode) : '선택 안 함'}`
+    heading.textContent = `${index + 1}. [${EXAM_TITLES[mode]}] ${mode === 'order' && question.order ? orderPrompt(question.order.puzzle) : mode === 'cloze' ? (question.cloze?.blank ?? question.answer.word) : showsWordPrompt(mode) || mode === 'listen' ? question.answer.word : question.answer.meaning}`
+    const mine = document.createElement('p'); mine.textContent = `내 답: ${mode === 'spell' ? (examSpell[index]?.some((letter) => letter) ? spellText(question, examSpell[index]) : '입력 안 함') : picked ? examOptionLabel(picked, mode) : '선택 안 함'}`
     const right = document.createElement('p'); right.className = 'quiz-correct-answer'; right.textContent = `정답: ${examOptionLabel(question.answer, mode)}`
     item.append(heading, mine, right); return item
   }) : [Object.assign(document.createElement('p'), { className: 'quiz-perfect-message', textContent: '틀린 문제가 없습니다.' })]))
@@ -1981,7 +2014,7 @@ function renderQuiz() {
     sub.className = 'quiz-question-sub'; sub.textContent = question.cloze.korean
     quizQuestionEl.after(sub)
   }
-  if (mode === 'order' && question.order?.korean && quizChecked[quizIndex]) {
+  if (mode === 'order' && question.order?.korean) {
     const sub = document.createElement('p')
     sub.className = 'quiz-question-sub'; sub.textContent = question.order.korean
     quizQuestionEl.after(sub)
