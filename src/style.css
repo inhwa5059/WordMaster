@@ -947,3 +947,9 @@ a.menu-option:hover{border-color:#9fbea3}
 :root[data-theme="dark"] .qlb-badge.is-xp2 { background: #3b3220; color: #f4cd6e; }
 :root[data-theme="dark"] .qlb-badge.is-xp3 { background: #2f2540; color: #cbb0f2; }
 @media (prefers-reduced-motion: reduce) { .qlb-badge.is-xp2, .qlb-badge.is-xp3 { animation: none; } }
+
+/* 학습 통계: 최근 퀴즈를 맨 아래에 (dls와 같은 구성) */
+.dashboard-heading.recent-heading { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.dashboard-heading.recent-heading h3 { margin: 0; }
+.quiz-history-toggle { border: 0; background: none; color: var(--green-dark); font-size: 13px; font-weight: 700; cursor: pointer; }
+.calendar-day small { min-height: 14px; }

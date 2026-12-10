@@ -184,15 +184,6 @@ app.innerHTML = `
         <button id="subview-back" class="back-button" type="button">← 메인 메뉴</button>
       <section id="learning-dashboard" class="learning-dashboard" aria-labelledby="dashboard-title">
         <h2 id="dashboard-title">이번 주 학습 기록</h2>
-        <div class="dashboard-summary-grid">
-          <button id="learned-summary-toggle" class="dashboard-summary" type="button" aria-expanded="false" aria-controls="daily-history">
-            <span class="dashboard-summary-label">학습한 단어</span><strong id="learned-total">0 / 0</strong><small>눌러서 날짜별 기록 보기</small>
-          </button>
-          <button id="quiz-summary-toggle" class="dashboard-summary" type="button" aria-expanded="false" aria-controls="quiz-history">
-            <span class="dashboard-summary-label">최근 퀴즈</span><strong id="quiz-summary-value">아직 기록 없음</strong><small>눌러서 전체 기록 보기</small>
-          </button>
-        </div>
-        <div id="dashboard-recent-quizzes" class="dashboard-recent-quizzes" aria-label="최근 퀴즈 3회"></div>
         <div id="weekly-chart" class="weekly-chart" aria-label="이번 주 월요일부터 토요일까지 하루별 학습 단어 수"></div>
         <section class="calendar-panel" aria-labelledby="calendar-title">
           <h3 class="calendar-section-title">이번 달 학습 달력</h3>
@@ -200,7 +191,8 @@ app.innerHTML = `
           <div class="calendar-weekdays" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
           <div id="calendar-grid" class="calendar-grid" aria-label="학습 달력"></div>
         </section>
-        <section id="daily-history" class="history-panel" hidden><h3>날짜별 학습 단어</h3><div id="daily-history-list" class="history-list"></div></section>
+        <div class="dashboard-heading recent-heading"><h3 class="calendar-section-title">최근 퀴즈</h3><button id="quiz-summary-toggle" class="quiz-history-toggle" type="button" aria-expanded="false" aria-controls="quiz-history">전체 기록 ⌄</button></div>
+        <div id="dashboard-recent-quizzes" class="dashboard-recent-quizzes" aria-label="최근 퀴즈 3회"></div>
         <section id="quiz-history" class="history-panel" hidden><h3>퀴즈 기록</h3><div id="recent-quiz-history" class="history-list"></div></section>
       </section>
         <div id="review-subtiles" class="review-subtiles menu-list" hidden>
@@ -477,17 +469,12 @@ const scripts = initScriptView({
     set('#reading-script-copy', counts.reading ? `독해 스크립트 ${counts.reading}개` : '스크립트를 문장별로 읽기')
   },
 })
-const learnedTotal = document.querySelector<HTMLElement>('#learned-total')!
-const quizSummaryValue = document.querySelector<HTMLElement>('#quiz-summary-value')!
 const weeklyChart = document.querySelector<HTMLDivElement>('#weekly-chart')!
-const dailyHistory = document.querySelector<HTMLElement>('#daily-history')!
-const dailyHistoryList = document.querySelector<HTMLDivElement>('#daily-history-list')!
 const quizHistoryPanel = document.querySelector<HTMLElement>('#quiz-history')!
 const quizHistoryList = document.querySelector<HTMLDivElement>('#recent-quiz-history')!
 const dashboardRecentQuizzes = document.querySelector<HTMLDivElement>('#dashboard-recent-quizzes')!
 dashboardRecentQuizzes.setAttribute('role', 'button')
 dashboardRecentQuizzes.tabIndex = 0
-const learnedSummaryToggle = document.querySelector<HTMLButtonElement>('#learned-summary-toggle')!
 const quizSummaryToggle = document.querySelector<HTMLButtonElement>('#quiz-summary-toggle')!
 const flashcardShell = document.querySelector<HTMLDivElement>('#flashcard-shell')!
 const backCategoriesButton = document.querySelector<HTMLButtonElement>('#back-categories')!
@@ -1422,11 +1409,6 @@ function updateQuizLaunchLabels() {
   document.querySelector<HTMLElement>('#hanja-tile-count')!.textContent = `기초 한자 훈음 · ${settings.quizCounts.hanja}문제`
 }
 
-function historyDateLabel(dateKey: string): string {
-  const date = new Date(`${dateKey}T12:00:00`)
-  return date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
-}
-
 function makeQuizHistoryRow(entry: QuizHistoryEntry): HTMLElement {
   const row = document.createElement('div')
   row.className = 'quiz-history-row'
@@ -1441,21 +1423,12 @@ function makeQuizHistoryRow(entry: QuizHistoryEntry): HTMLElement {
 }
 
 function renderDashboard() {
-  learnedTotal.textContent = `${marks.size} / ${words.length}`
   const history = loadQuizHistory()
   const recent = history.slice(0, 3)
-  quizSummaryValue.textContent = recent[0] ? `${quizModeLabel(recent[0].mode)} · ${recent[0].score}/${recent[0].total}점` : '아직 기록이 없어요'
   dashboardRecentQuizzes.replaceChildren(...(recent.length ? recent.map(makeQuizHistoryRow) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 푼 퀴즈가 없어요.' })]))
   quizHistoryList.replaceChildren(...(history.length ? history.map(makeQuizHistoryRow) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 푼 퀴즈가 없어요.' })]))
 
   const daily = readDailyCounts()
-  dailyHistoryList.replaceChildren(...(daily.length ? daily.map(({ date, count }) => {
-    const row = document.createElement('div'); row.className = 'daily-history-row'
-    const dateLabel = document.createElement('span'); dateLabel.textContent = historyDateLabel(date)
-    const countLabel = document.createElement('strong'); countLabel.textContent = `${count}개`
-    row.append(dateLabel, countLabel); return row
-  }) : [Object.assign(document.createElement('p'), { className: 'history-empty', textContent: '아직 학습 기록이 없어요.' })]))
-
   const today = new Date()
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
@@ -1623,7 +1596,7 @@ function renderCalendar() {
     button.className = `calendar-day is-record${isFuture ? ' is-future' : ''}${isComplete ? ' is-complete' : count > 0 ? ' is-partial' : ''}${isToday ? ' is-today' : ''}`
     button.classList.add(date.getDay() === 0 ? 'is-sunday' : date.getDay() === 6 ? 'is-saturday' : 'weekday')
     button.setAttribute('aria-label', `${month + 1}월 ${day}일${isToday ? ', 오늘' : ''}${count ? `, ${count}개 학습` : ''}${isComplete ? ', 학습 완료' : ''}`)
-    button.innerHTML = `<span class="calendar-date">${day}</span>${count ? `<small>${isComplete ? '✓' : '•'}</small>` : ''}`
+    button.innerHTML = `<span class="calendar-date">${day}</span><small>${count || ''}</small>`
     cells.push(button)
   }
   calendarGrid.replaceChildren(...cells)
@@ -2457,10 +2430,6 @@ document.querySelector<HTMLButtonElement>('#tile-weak-review')!.addEventListener
 document.querySelector<HTMLButtonElement>('#calendar-prev')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar() })
 document.querySelector<HTMLButtonElement>('#calendar-next')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); renderCalendar() })
 document.querySelector<HTMLButtonElement>('#subview-back')!.addEventListener('click', () => { if (currentSubview === 'news') showSubview('listen'); else returnToMenu() })
-learnedSummaryToggle.addEventListener('click', () => {
-  dailyHistory.hidden = !dailyHistory.hidden
-  learnedSummaryToggle.setAttribute('aria-expanded', String(!dailyHistory.hidden))
-})
 function toggleQuizHistory() {
   quizHistoryPanel.hidden = !quizHistoryPanel.hidden
   quizSummaryToggle.setAttribute('aria-expanded', String(!quizHistoryPanel.hidden))
