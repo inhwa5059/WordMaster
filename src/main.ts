@@ -100,7 +100,7 @@ app.innerHTML = `
       <p id="level-dialog-total" class="level-total-xp">총 0 XP</p>
       <div class="level-xp-track" role="progressbar" aria-label="다음 레벨까지 경험치"><span id="level-dialog-fill"></span></div>
       <p id="level-dialog-progress" class="level-progress-copy">다음 레벨까지 50 XP</p>
-      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>독해 연습 완료 <b>+${READING_XP} XP</b> (스크립트당 하루 한 번)</p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p><p>네모네모로직 쉬움 완성 <b>+5 XP</b></p><p>네모네모로직 중간 완성 <b>+20 XP</b></p><p>네모네모로직 어려움 완성 <b>+100 XP</b></p></section>
+      <section class="xp-guide"><h3>경험치 획득 방법</h3><p>출석하기 <b>+5 XP</b></p><p>인터넷 라디오 10분 청취 <b>+5 XP</b></p><p>독해 연습 완료 <b>+${READING_XP} XP</b> (스크립트당 하루 한 번)</p><p>단어 20개 학습하기 <b>+20 XP</b></p><p>퀴즈 20문제 풀기 <b>+20 XP</b></p><p>일반 퀴즈 정답 <b>+1 XP</b> · 오답 <b>-1 XP</b></p><p>사자성어·한자 퀴즈도 일반 퀴즈와 같아요 <b>+1 / -1 XP</b></p><p>철자 완성 정답 <b>+3 XP</b> · 오답 <b>-1 XP</b></p><p>알맞은 단어 찾기·어순 배열(고난이도) 정답 <b>+2 XP</b> · 오답 <b>-1 XP</b></p><p>퀴즈 S등급(만점) <b>+100% 보너스</b></p><p>퀴즈 A등급(90점 이상) <b>+50% 보너스</b></p></section>
     </dialog>
     <dialog id="dad-note" class="dad-note-dialog" aria-labelledby="dad-note-title">
       <button id="dad-note-close" class="dialog-close" type="button" aria-label="닫기">×</button>
@@ -129,9 +129,9 @@ app.innerHTML = `
         <div id="puzzle-menu" class="puzzle-menu">
           <h2 id="puzzle-title">네모네모로직</h2>
           <div class="puzzle-levels">
-            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>5 × 5 · +5 XP</small></button>
-            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>10 × 10 · +20 XP</small></button>
-            <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15 · +100 XP</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="easy" type="button"><strong>쉬움</strong><small>5 × 5</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="medium" type="button"><strong>중간</strong><small>10 × 10</small></button>
+            <button class="puzzle-level-button" data-puzzle-level="hard" type="button"><strong>어려움</strong><small>15 × 15</small></button>
           </div>
           <button id="puzzle-ranking-open" class="puzzle-ranking-open" type="button">🏆 랭킹 보기</button>
         </div>
@@ -229,10 +229,10 @@ app.innerHTML = `
           <button id="start-korean-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">가</span><span class="qlb-title">뜻 고르기</span><small>20문제</small></button>
           <button id="start-english-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">A</span><span class="qlb-title">단어 고르기</span><small>20문제</small></button>
           <button id="start-listen-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">♫</span><span class="qlb-title">듣기 퀴즈</span><small>10문제</small></button>
+          <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⌨</span><span class="qlb-title">철자 완성<em class="qlb-badge is-xp3">✦ 경험치 3배</em></span><small>10문제</small></button>
+          <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge is-hard">고난이도</em><em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
+          <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열<em class="qlb-badge is-hard">고난이도</em><em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
           <button id="start-speak-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">🎙</span><span class="qlb-title">말하기 퀴즈</span><small>10문제</small></button>
-          <button id="start-spell-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⌨</span><span class="qlb-title">철자 완성</span><small>10문제</small></button>
-          <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge">고난이도</em></span><small>10문제</small></button>
-          <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열</span><small>10문제</small></button>
         </div>
       </div>
     </section>
@@ -247,10 +247,10 @@ app.innerHTML = `
         <label class="setting-row"><span><strong>뜻 고르기</strong></span><select data-quiz-count="ko" aria-label="뜻 고르기 문제 수"></select></label>
         <label class="setting-row"><span><strong>단어 고르기</strong></span><select data-quiz-count="en" aria-label="단어 고르기 문제 수"></select></label>
         <label class="setting-row"><span><strong>듣기 퀴즈</strong></span><select data-quiz-count="listen" aria-label="듣기 퀴즈 문제 수"></select></label>
-        <label class="setting-row"><span><strong>말하기 퀴즈</strong></span><select data-quiz-count="speak" aria-label="말하기 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>철자 완성</strong></span><select data-quiz-count="spell" aria-label="철자 완성 문제 수"></select></label>
         <label class="setting-row"><span><strong>알맞은 단어 찾기</strong><small>고난이도 · 정답 +2 XP / 오답 -1 XP</small></span><select data-quiz-count="cloze" aria-label="알맞은 단어 찾기 문제 수"></select></label>
-        <label class="setting-row"><span><strong>어순 배열</strong><small>예문의 연속 4단어 중 ★ 자리 찾기</small></span><select data-quiz-count="order" aria-label="어순 배열 문제 수"></select></label>
+        <label class="setting-row"><span><strong>어순 배열</strong><small>고난이도 · 정답 +2 XP / 오답 -1 XP</small></span><select data-quiz-count="order" aria-label="어순 배열 문제 수"></select></label>
+        <label class="setting-row"><span><strong>말하기 퀴즈</strong></span><select data-quiz-count="speak" aria-label="말하기 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>사자성어 퀴즈</strong></span><select data-quiz-count="idiom" aria-label="사자성어 퀴즈 문제 수"></select></label>
         <label class="setting-row"><span><strong>한자 퀴즈</strong></span><select data-quiz-count="hanja" aria-label="한자 퀴즈 문제 수"></select></label>
       </section>
@@ -1411,9 +1411,9 @@ function quizModeLabel(mode: QuizMode): string {
 }
 
 function updateQuizLaunchLabels() {
-  const modes: QuizMode[] = ['ko', 'en', 'listen', 'speak', 'spell', 'cloze', 'order']
+  const modes: QuizMode[] = ['ko', 'en', 'listen', 'spell', 'cloze', 'order', 'speak']
   modes.forEach((mode, index) => {
-    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpeakQuizButton, startSpellQuizButton, startClozeQuizButton, startOrderQuizButton][index]
+    const button = [startKoreanQuizButton, startEnglishQuizButton, startListenQuizButton, startSpellQuizButton, startClozeQuizButton, startOrderQuizButton, startSpeakQuizButton][index]
     let small = button.querySelector('small')
     if (!small) { small = document.createElement('small'); button.append(small) }
     small.textContent = `${settings.quizCounts[mode]}문제`
@@ -1834,6 +1834,9 @@ function makeOrderQuestion(owner: Word): QuizQuestion | null {
   return null
 }
 
+/** 맞혔을 때 받는 경험치 배수: 철자 완성 3배, 고난이도(알맞은 단어 찾기·어순 배열) 2배. */
+function quizXpMultiplier(mode: QuizMode) { return mode === 'spell' ? 3 : mode === 'cloze' || mode === 'order' ? 2 : 1 }
+
 function makeClozeQuestion(answer: Word): QuizQuestion {
   // 보기: 문장에 이미 나온 단어는 빼고, 같은 품사의 단어만 고른다. 후보가 가장 많은 문장을 쓴다.
   const attempts = shuffled(clozeOptions(answer)).map((cloze) => {
@@ -1926,7 +1929,7 @@ function renderQuiz() {
         const correct = mode === 'spell'
           ? quizSpellResponses[index]?.join('').toLowerCase() === question.maskedIndices?.map((letterIndex) => question.answer.word[letterIndex]).join('').toLowerCase()
           : quizAnswers[index] === question.answer.id
-        return total + (correct ? (mode === 'spell' ? 3 : mode === 'cloze' ? 2 : 1) : -1)
+        return total + (correct ? quizXpMultiplier(mode) : -1)
       }, 0)
       const bonusRate = grade === 'S' ? 1 : grade === 'A' ? 0.5 : 0
       const gradeBonus = Math.floor(Math.max(0, baseXp) * bonusRate)
@@ -2604,7 +2607,6 @@ const PUZZLE_LEVELS: Record<PuzzleLevel, { label: string; size: number }> = {
   hard: { label: '어려움', size: 15 },
 }
 const PUZZLE_FILL_RATIO = 0.6
-const PUZZLE_XP: Record<PuzzleLevel, number> = { easy: 5, medium: 20, hard: 100 } // 퍼즐 하나를 완성할 때 한 번만 지급
 let puzzleXpAwarded = false
 let puzzleXpJustAwarded = 0
 // 풀이 시간: 첫 칸을 누른 순간부터 완성할 때까지
@@ -2730,7 +2732,7 @@ function refreshPuzzleLines(r: number, c: number) {
 function updatePuzzleStatus() {
   const filled = puzzleCells.flat().filter((cell) => cell === 1).length
   puzzleStatus.textContent = puzzleSolved
-    ? `🎉 퍼즐 완성! ⏱ ${formatPuzzleTime(puzzleElapsed)}${puzzleXpJustAwarded ? ` · 경험치 +${puzzleXpJustAwarded} XP 획득!${puzzleRankMessage}` : puzzleXpAwarded ? ' (이 퍼즐의 경험치와 랭킹은 이미 기록됐어요)' : ''}`
+    ? `🎉 퍼즐 완성! ⏱ ${formatPuzzleTime(puzzleElapsed)}${puzzleXpJustAwarded ? puzzleRankMessage : puzzleXpAwarded ? ' (이 퍼즐의 랭킹은 이미 기록됐어요)' : ''}`
     : `칠한 칸 ${filled} / ${puzzleTarget}`
   puzzleStatus.classList.toggle('is-solved', puzzleSolved)
 }
@@ -3120,9 +3122,9 @@ function paintPuzzleCell(r: number, c: number) {
   nonoGrid.classList.toggle('is-solved', puzzleSolved)
   if (puzzleSolved && puzzleStartedAt !== null) { puzzleElapsed = Date.now() - puzzleStartedAt; stopPuzzleTimer(); updatePuzzleTimer() }
   if (puzzleSolved && !puzzleXpAwarded) {
-    // '처음부터'로 다시 풀어도 같은 퍼즐로는 경험치를 또 받을 수 없다.
+    // '처음부터'로 다시 풀어도 같은 퍼즐의 랭킹은 한 번만 기록한다. (퍼즐은 경험치를 주지 않는다)
     puzzleXpAwarded = true
-    puzzleXpJustAwarded = awardXp(PUZZLE_XP[puzzleLevel])
+    puzzleXpJustAwarded = 1
     const rank = recordPuzzleTime(puzzleLevel, puzzleElapsed)
     puzzleRankMessage = rank ? ` · 🏆 ${rank}위!` : ` · 랭킹 ${PUZZLE_RANK_LIMIT}위 안에는 들지 못했어요.`
   }

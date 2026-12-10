@@ -936,3 +936,14 @@ a.menu-option:hover{border-color:#9fbea3}
 .home-tiles .home-tile:last-child:nth-child(odd){grid-column:auto;min-height:66px}
 .tile-sing .tile-icon { background: #fbeaf0; color: #b0476b; }
 :root[data-theme="dark"] .tile-sing .tile-icon { background: #3a2530; color: #eba9c2; }
+
+/* 퀴즈 시작 타일 배지: 고난이도 / 경험치 배수 (색을 달리하고 별이 반짝인다) */
+.qlb-badge.is-hard { background: #fde9e6; color: #b3402f; }
+.qlb-badge.is-xp2 { background: #fff3d6; color: #9a6400; }
+.qlb-badge.is-xp3 { background: #efe5fb; color: #6a3fb0; }
+.qlb-badge.is-xp2, .qlb-badge.is-xp3 { animation: qlb-twinkle 1.8s ease-in-out infinite; }
+@keyframes qlb-twinkle { 0%,100% { box-shadow: 0 0 0 rgba(255,190,50,0); filter: none; } 50% { box-shadow: 0 0 9px rgba(255,190,50,.85); filter: brightness(1.08); } }
+:root[data-theme="dark"] .qlb-badge.is-hard { background: #3a2624; color: #f1a79f; }
+:root[data-theme="dark"] .qlb-badge.is-xp2 { background: #3b3220; color: #f4cd6e; }
+:root[data-theme="dark"] .qlb-badge.is-xp3 { background: #2f2540; color: #cbb0f2; }
+@media (prefers-reduced-motion: reduce) { .qlb-badge.is-xp2, .qlb-badge.is-xp3 { animation: none; } }
