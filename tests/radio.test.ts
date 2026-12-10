@@ -31,8 +31,8 @@ test('이번 주(월~일) 합계와 시간 표기', () => {
 })
 
 test('채널 목록: Slow English FM(mp3)과 EBS 반디야(HLS)', () => {
-  assert.deepEqual(RADIO_CHANNELS.map((channel) => channel.name), ['Slow English FM', 'EBS 반디야'])
+  assert.deepEqual(RADIO_CHANNELS.map((channel) => channel.name), ['EBS 반디야', 'Slow English FM'])
   assert.equal(radioChannelById('ebs-bandiya').url, 'https://ebsonair.ebs.co.kr/cloud1/iradio/chunklist.m3u8')
   assert.equal(radioChannelById('ebs-bandiya').hls, true)
-  assert.equal(radioChannelById('없는 채널').id, 'slow-english') // 알 수 없는 값은 첫 채널
+  assert.equal(radioChannelById('없는 채널').id, 'ebs-bandiya') // 알 수 없는 값은 첫 채널
 })

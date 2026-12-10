@@ -116,7 +116,7 @@ app.innerHTML = `
         <button class="home-tile tile-quiz" id="tile-quiz" type="button"><span class="tile-icon">✦</span><span class="tile-title">퀴즈 도전</span><small>100점에 도전</small></button>
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small id="review-tile-copy"></small></button>
         <button class="home-tile tile-exam" id="tile-exam" type="button"><span class="tile-icon">📝</span><span class="tile-title">종합 테스트</span><small id="exam-tile-copy">30문제 · 30분</small></button>
-        <button class="home-tile tile-listening" id="tile-listening" type="button"><span class="tile-icon">🎧</span><span class="tile-title">청해</span><small id="listening-tile-copy"></small></button>
+        <button class="home-tile tile-listening" id="tile-listening" type="button"><span class="tile-icon">🎧</span><span class="tile-title">독해/청해</span><small id="listening-tile-copy"></small></button>
         <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 사자성어 · 한자</small></button>
         <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small id="stats-tile-copy"></small></button>
       </div>
@@ -172,7 +172,7 @@ app.innerHTML = `
         <section class="radio-stats" aria-label="청취 시간 통계"><h2>청취 시간</h2>
           <div class="radio-stat-grid"><div><small>오늘</small><strong id="radio-stat-today">0초</strong></div><div><small>이번 주</small><strong id="radio-stat-week">0초</strong></div><div><small>누적</small><strong id="radio-stat-total">0초</strong></div></div>
           <p class="radio-note">실제로 소리가 재생된 시간만 집계해요. 일시정지·버퍼링·오류로 멈춘 시간은 빠지고, 10분이 안 된 시간은 다음 청취에 이어서 쌓여요. 일시정지 후 다시 재생하면 현재 방송에 바로 연결돼요.</p>
-          <p class="radio-note">방송 제공: Slow English FM · EBS 반디야</p>
+          <p class="radio-note">방송 제공: EBS 반디야 · Slow English FM</p>
         </section>
       </section>
       ${scriptViewHtml}
@@ -199,19 +199,20 @@ app.innerHTML = `
         <section id="daily-history" class="history-panel" hidden><h3>날짜별 학습 단어</h3><div id="daily-history-list" class="history-list"></div></section>
         <section id="quiz-history" class="history-panel" hidden><h3>퀴즈 기록</h3><div id="recent-quiz-history" class="history-list"></div></section>
       </section>
-        <div id="review-subtiles" class="review-subtiles" hidden>
+        <div id="review-subtiles" class="review-subtiles menu-list" hidden>
           <button class="home-tile tile-review" id="tile-smart-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">스마트 복습</span><small>복습할 단어를 다시 만나요</small></button>
           <button class="home-tile tile-weak" id="tile-weak-review" type="button"><span class="tile-icon">◎</span><span class="tile-title">취약 단어</span><small>어려웠던 단어를 모아 봐요</small></button>
           <button class="home-tile tile-star" id="tile-star-review" type="button"><span class="tile-icon">★</span><span class="tile-title">필수 암기</span><small id="star-review-copy">별점을 준 단어</small></button>
         </div>
-        <div id="listen-subtiles" class="review-subtiles" hidden>
-          <button class="home-tile tile-listening" id="listening-radio" type="button"><span class="tile-icon">📻</span><span class="tile-title">인터넷 라디오</span><small id="radio-tile-copy">Slow English FM · EBS 반디야</small></button>
+        <div id="listen-subtiles" class="review-subtiles menu-list" hidden>
+          <button class="home-tile tile-listening" id="listening-radio" type="button"><span class="tile-icon">📻</span><span class="tile-title">인터넷 라디오</span><small id="radio-tile-copy">EBS 반디야 · Slow English FM</small></button>
+          <button class="home-tile tile-news" id="listening-news" type="button"><span class="tile-icon">🗞️</span><span class="tile-title">인터넷 뉴스 읽기</span><small>영어 뉴스 사이트 열기</small></button>
+          <button class="home-tile tile-script" id="script-manage" type="button"><span class="tile-icon">🗂️</span><span class="tile-title">스크립트 관리</span><small id="script-manage-copy">등록 · 수정 · 내보내기</small></button>
           <button class="home-tile tile-listening" id="listening-script" type="button"><span class="tile-icon">🎧</span><span class="tile-title">청해 연습</span><small id="listening-script-copy">스크립트를 듣고 연습</small></button>
           <button class="home-tile tile-reading" id="reading-script" type="button"><span class="tile-icon">📖</span><span class="tile-title">독해 연습</span><small id="reading-script-copy">스크립트를 문장별로 읽기</small></button>
-          <button class="home-tile tile-script" id="script-manage" type="button"><span class="tile-icon">🗂️</span><span class="tile-title">스크립트 관리</span><small id="script-manage-copy">등록 · 수정 · 내보내기</small></button>
-          <div id="news-links" class="news-links"></div>
         </div>
-        <div id="fun-subtiles" class="review-subtiles" hidden>
+        <div id="news-subtiles" class="review-subtiles menu-list" hidden><div id="news-links" class="news-links"></div></div>
+        <div id="fun-subtiles" class="review-subtiles menu-list" hidden>
           <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>네모네모로직</small></button>
           <button class="home-tile tile-idiom" id="tile-idiom" type="button"><span class="tile-icon">成</span><span class="tile-title">사자성어 퀴즈</span><small id="idiom-tile-count"></small></button>
           <button class="home-tile tile-hanja" id="tile-hanja" type="button"><span class="tile-icon">字</span><span class="tile-title">한자 퀴즈</span><small id="hanja-tile-count"></small></button>
@@ -526,8 +527,9 @@ let studying = false // 학습 화면이 열려 있는지
 let currentIndex = 0
 let revealed = false
 let examplesVisible = false
-let lastSubview: 'quiz' | 'review' | 'fun' | 'listen' | null = null // 학습·퀴즈·퍼즐을 연 상위 메뉴 (뒤로 가면 여기로 돌아간다)
-const SUBVIEW_NAMES = { quiz: '퀴즈 도전', review: '복습', fun: '기타 즐길 거리', listen: '청해' } as const
+let lastSubview: 'quiz' | 'review' | 'fun' | 'listen' | null = null
+let currentSubview: Subview | null = null // 학습·퀴즈·퍼즐을 연 상위 메뉴 (뒤로 가면 여기로 돌아간다)
+const SUBVIEW_NAMES = { quiz: '퀴즈 도전', review: '복습', fun: '기타 즐길 거리', listen: '독해/청해', news: '독해/청해' } as const
 let meaningSeen = false // 현재 카드를 한 번이라도 뒤집어 뜻을 봤는지 (뜻을 본 뒤에야 해석·별점·학습 버튼이 나온다)
 let marks = new Map<number, LearningRecord>()
 let studyDeck: StudyCard[] = []
@@ -2116,6 +2118,7 @@ function startSpeechAttempt(questionIndex: number) {
 
 function returnToMenu() {
   lastSubview = null
+  currentSubview = null
   updateBackLabels()
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
@@ -2321,7 +2324,7 @@ startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 startClozeQuizButton.addEventListener('click', () => startQuiz('cloze'))
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => startStudy('all'))
-type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'stats'
+type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'news' | 'stats'
 
 /** 학습·퀴즈·퍼즐 화면의 뒤로 가기 버튼 이름을 상위 메뉴 이름으로 맞춘다. */
 function updateBackLabels() {
@@ -2338,7 +2341,9 @@ function returnToParentMenu() {
 }
 /** 홈 타일을 숨기고 선택한 하위 화면만 보여 준다 (← 메인 메뉴는 returnToMenu). */
 function showSubview(kind: Subview) {
-  lastSubview = kind === 'stats' ? null : kind
+  currentSubview = kind
+  lastSubview = kind === 'stats' ? null : kind === 'news' ? 'listen' : kind
+  document.querySelector<HTMLButtonElement>('#subview-back')!.innerHTML = kind === 'news' ? '← 독해/청해' : '← 메인 메뉴'
   updateBackLabels()
   quizLaunchMessage.hidden = true
   quizLauncher.hidden = kind !== 'quiz'
@@ -2346,6 +2351,7 @@ function showSubview(kind: Subview) {
   document.querySelector<HTMLElement>('#star-scope')!.hidden = kind !== 'review'
   document.querySelector<HTMLElement>('#fun-subtiles')!.hidden = kind !== 'fun'
   document.querySelector<HTMLElement>('#listen-subtiles')!.hidden = kind !== 'listen'
+  document.querySelector<HTMLElement>('#news-subtiles')!.hidden = kind !== 'news'
   learningDashboard.hidden = kind !== 'stats'
   menuSubview.hidden = false
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
@@ -2361,6 +2367,7 @@ document.querySelector<HTMLButtonElement>('#tile-review')!.addEventListener('cli
 document.querySelector<HTMLButtonElement>('#tile-fun')!.addEventListener('click', () => showSubview('fun'))
 document.querySelector<HTMLButtonElement>('#tile-listening')!.addEventListener('click', () => showSubview('listen'))
 document.querySelector<HTMLButtonElement>('#listening-radio')!.addEventListener('click', openRadio)
+document.querySelector<HTMLButtonElement>('#listening-news')!.addEventListener('click', () => showSubview('news'))
 document.querySelector<HTMLButtonElement>('#listening-script')!.addEventListener('click', () => openScripts('listening'))
 document.querySelector<HTMLButtonElement>('#reading-script')!.addEventListener('click', () => openScripts('reading'))
 document.querySelector<HTMLButtonElement>('#script-manage')!.addEventListener('click', () => openScripts('manage'))
@@ -2375,7 +2382,7 @@ document.querySelector<HTMLButtonElement>('#tile-smart-review')!.addEventListene
 document.querySelector<HTMLButtonElement>('#tile-weak-review')!.addEventListener('click', () => startStudy('weak'))
 document.querySelector<HTMLButtonElement>('#calendar-prev')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1); renderCalendar() })
 document.querySelector<HTMLButtonElement>('#calendar-next')!.addEventListener('click', () => { calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1); renderCalendar() })
-document.querySelector<HTMLButtonElement>('#subview-back')!.addEventListener('click', returnToMenu)
+document.querySelector<HTMLButtonElement>('#subview-back')!.addEventListener('click', () => { if (currentSubview === 'news') showSubview('listen'); else returnToMenu() })
 learnedSummaryToggle.addEventListener('click', () => {
   dailyHistory.hidden = !dailyHistory.hidden
   learnedSummaryToggle.setAttribute('aria-expanded', String(!dailyHistory.hidden))

@@ -773,7 +773,7 @@ body { font-size: 16px; }
 :root[data-theme="dark"] .script-empty{color:#9aa79d}
 .tile-reading .tile-icon{background:#f3ebe0;color:#8a5a2b}
 .tile-script .tile-icon{background:#eef0e6;color:#6b7a3b}
-.news-links{display:contents}
+.news-links{display:grid}
 .news-links .home-tile{text-decoration:none}
 .news-links .home-tile:disabled{opacity:.6;cursor:default}
 .script-view{width:min(100%,680px)}
@@ -913,3 +913,10 @@ a.menu-option:hover{border-color:#9fbea3}
 #level-trigger-xp { grid-column: 1 !important; grid-row: 3 !important; font-size: 10px !important; white-space: nowrap; }
 @media (max-width: 520px) { .brand-name { font-size: 13px; } .header-avatar { width: 38px; height: 38px; } }
 @media (max-width: 380px) { #level-trigger-title { font-size: 11px !important; letter-spacing: -.03em; } .header-avatar { width: 34px; height: 34px; } }
+
+/* ── 하위 메뉴: dls처럼 가로로 긴 한 줄 타일 ───────────────── */
+.review-subtiles.menu-list, .news-links { grid-template-columns: 1fr; gap: 9px; }
+.review-subtiles.menu-list { display: grid; }
+.review-subtiles.menu-list[hidden] { display: none; }
+.news-links { display: grid; }
+.review-subtiles.menu-list .home-tile { min-height: 62px; padding: 9px 14px; }

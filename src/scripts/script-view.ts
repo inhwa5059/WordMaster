@@ -10,7 +10,7 @@ export const READING_XP = 10 // 독해 완료 보상(스크립트당 하루 한 
 
 export const scriptViewHtml = `
     <section id="script-view" class="script-view page-view" hidden>
-      <button id="script-back" class="back-button" type="button">← 청해</button>
+      <button id="script-back" class="back-button" type="button">← 독해/청해</button>
 
       <div id="script-list-panel">
         <div class="intro"><h1 id="script-list-title">스크립트 학습</h1><p id="script-list-sub" class="subtitle"></p></div>
@@ -179,7 +179,7 @@ export function initScriptView(hooks: Hooks) {
     if (next !== 'read') readRun += 1
     panel = next
     for (const key of Object.keys(panels) as Panel[]) panels[key].hidden = key !== next
-    backButton.textContent = next === 'list' ? '← 청해' : '← 스크립트 목록'
+    backButton.textContent = next === 'list' ? '← 독해/청해' : '← 스크립트 목록'
     window.scrollTo({ top: 0 })
   }
   function setMessage(text: string, error = false) {

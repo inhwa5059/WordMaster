@@ -4,8 +4,8 @@ export const RADIO_CHANNEL_KEY = 'wordmaster.radio-channel.v1'
 export type RadioChannel = { id: string; name: string; description: string; url: string; hls: boolean }
 /** 들을 수 있는 채널. hls 는 .m3u8 스트림(재생 방식이 다르다). 채널을 늘리려면 여기에 추가하면 돼요. */
 export const RADIO_CHANNELS: RadioChannel[] = [
-  { id: 'slow-english', name: 'Slow English FM', description: '천천히 또박또박 읽어 주는 영어', url: RADIO_URL, hls: false },
   { id: 'ebs-bandiya', name: 'EBS 반디야', description: 'EBS 인터넷 라디오', url: 'https://ebsonair.ebs.co.kr/cloud1/iradio/chunklist.m3u8', hls: true },
+  { id: 'slow-english', name: 'Slow English FM', description: '천천히 또박또박 읽어 주는 영어', url: RADIO_URL, hls: false },
 ]
 export function radioChannelById(id: string | null | undefined): RadioChannel { return RADIO_CHANNELS.find((channel) => channel.id === id) ?? RADIO_CHANNELS[0] }
 export const RADIO_STATS_KEY = 'wordmaster.radio-stats.v1'
