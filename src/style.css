@@ -958,3 +958,5 @@ a.menu-option:hover{border-color:#9fbea3}
 .flashcard-front { justify-content: center; }
 .flashcard-front .card-top { position: absolute; top: 10px; right: 14px; min-height: 0; z-index: 1; }
 .flashcard-front .card-content { flex: 1; min-height: 0; padding: 0 0 14px; }
+.flashcard-front .card-top, .flashcard-front .importance-badge { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flashcard-front .card-top { z-index: auto; transform: translateZ(0.1px); }
