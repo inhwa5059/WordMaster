@@ -259,6 +259,7 @@ app.innerHTML = `
         <button class="reset-button" data-reset="marks" type="button">단어 학습 데이터 초기화</button>
         <button class="reset-button" data-reset="daily" type="button">오늘의 단어 학습 초기화</button>
         <button class="reset-button" data-reset="quiz" type="button">퀴즈 이력 초기화</button>
+        <button class="reset-button" data-reset="xp" type="button">경험치만 초기화</button>
         <button class="reset-button reset-all" data-reset="all" type="button">전체 데이터 초기화</button>
       </section>
     </section>
@@ -634,10 +635,6 @@ function awardXp(amount: number): number {
   return gameState.totalXp - previousXp
 }
 
-// 레벨업 테스트용: 우측 상단 공룡을 누를 때마다 경험치 +50
-headerDino.style.cursor = 'pointer'
-headerDino.addEventListener('click', () => { awardXp(50); renderMissions() })
-
 function claimDailyMission(mission: 'attendanceDays' | 'wordMissionDays' | 'quizMissionDays', xp: number) {
   const today = localDateKey()
   if (gameState[mission].includes(today)) return false
@@ -750,8 +747,8 @@ function showHome() {
   returnToMenu()
 }
 
-function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
-  const labels = { marks: '단어 학습 데이터(어려움/좋음/쉬움 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력, 종합 테스트 점수, 별점과 경험치' }
+function resetData(kind: 'marks' | 'daily' | 'quiz' | 'xp' | 'all') {
+  const labels = { xp: '경험치(레벨)', marks: '단어 학습 데이터(어려움/좋음/쉬움 표시)', daily: '오늘의 단어 학습 기록', quiz: '퀴즈 이력', all: '단어 학습 데이터, 오늘의 학습 기록, 퀴즈 이력, 종합 테스트 점수, 별점과 경험치' }
   if (!window.confirm(`${labels[kind]}을(를) 초기화할까요? 이 작업은 되돌릴 수 없습니다.`)) return
   try {
     if (kind === 'marks' || kind === 'all') { localStorage.removeItem(MARKS_KEY); marks.clear(); scheduledReviewIds.clear() }
@@ -760,6 +757,7 @@ function resetData(kind: 'marks' | 'daily' | 'quiz' | 'all') {
       localStorage.removeItem(COMPLETED_DAYS_KEY)
     }
     if (kind === 'quiz' || kind === 'all') localStorage.removeItem(QUIZ_HISTORY_KEY)
+    if (kind === 'xp') { gameState.totalXp = 0; saveGameState() } // 경험치만 0으로, 출석·업적 기록은 그대로
     if (kind === 'all') {
       gameState = { totalXp: 0, attendanceDays: [], wordMissionDays: [], quizMissionDays: [], quizAnswersByDay: {}, achievements: {} }
       localStorage.removeItem(GAME_STATE_KEY)
@@ -784,7 +782,7 @@ document.querySelector<HTMLInputElement>('#setting-example-font')!.addEventListe
 document.querySelector<HTMLInputElement>('#setting-auto-play')!.addEventListener('change', (event) => { settings.autoPlayWord = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelector<HTMLInputElement>('#setting-auto-examples')!.addEventListener('change', (event) => { settings.autoShowExamples = (event.currentTarget as HTMLInputElement).checked; saveSettings() })
 document.querySelectorAll<HTMLSelectElement>('[data-quiz-count]').forEach((select) => select.addEventListener('change', () => { settings.quizCounts[select.dataset.quizCount as QuizMode] = Number(select.value); saveSettings(); updateQuizLaunchLabels() }))
-document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as 'marks' | 'daily' | 'quiz' | 'all')))
+document.querySelectorAll<HTMLButtonElement>('[data-reset]').forEach((button) => button.addEventListener('click', () => resetData(button.dataset.reset as Parameters<typeof resetData>[0])))
 
 // ---- 필수 암기 (별점) ----
 const cardStarsEl = document.querySelector<HTMLDivElement>('#card-stars')!
