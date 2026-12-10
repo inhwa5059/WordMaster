@@ -960,3 +960,6 @@ a.menu-option:hover{border-color:#9fbea3}
 .flashcard-front .card-content { flex: 1; min-height: 0; padding: 0 0 14px; }
 .flashcard-front .card-top, .flashcard-front .importance-badge { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flashcard-front .card-top { z-index: auto; transform: translateZ(0.1px); }
+/* 뒤집기 시작과 동시에 앞면의 중요도 배지를 바로 숨긴다 */
+.flashcard-front .card-top { transform: none; transition: opacity .08s linear; }
+.flashcard.is-revealed .flashcard-front .card-top { opacity: 0; }
