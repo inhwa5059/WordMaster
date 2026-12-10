@@ -121,6 +121,7 @@ app.innerHTML = `
         <button class="home-tile tile-exam" id="tile-exam" type="button"><span class="tile-icon">📝</span><span class="tile-title">종합 테스트</span><small id="exam-tile-copy">30문제 · 30분</small></button>
         <button class="home-tile tile-listening" id="tile-listening" type="button"><span class="tile-icon">🎧</span><span class="tile-title">독해/청해</span><small id="listening-tile-copy"></small></button>
         <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 사자성어 · 한자</small></button>
+        <button class="home-tile tile-sing" id="tile-sing" type="button"><span class="tile-icon">🎤</span><span class="tile-title">Sing a song</span><small>준비 중 · 추후 기능 추가 예정</small></button>
         <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small id="stats-tile-copy"></small></button>
       </div>
       <section id="puzzle-view" class="puzzle-view" aria-labelledby="puzzle-title" hidden>
@@ -2392,6 +2393,7 @@ startSpeakQuizButton.addEventListener('click', () => startQuiz('speak'))
 startSpellQuizButton.addEventListener('click', () => startQuiz('spell'))
 startClozeQuizButton.addEventListener('click', () => startQuiz('cloze'))
 startOrderQuizButton.addEventListener('click', () => startQuiz('order'))
+document.querySelector<HTMLButtonElement>('#tile-sing')!.addEventListener('click', () => { statusEl.textContent = 'Sing a song은 추후 기능을 추가할 예정이에요.' })
 document.querySelector<HTMLButtonElement>('#tile-today')!.addEventListener('click', () => startStudy('all'))
 type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'news' | 'stats'
 

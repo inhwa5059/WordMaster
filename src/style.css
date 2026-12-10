@@ -931,3 +931,8 @@ a.menu-option:hover{border-color:#9fbea3}
 /* 철자 완성: 숙어의 띄어쓰기를 빈 칸으로 보여 주고, 입력 글자를 크게 */
 .spelling-space { display: inline-block; width: 16px; flex: 0 0 auto; }
 .spelling-input { width: 36px; height: 50px; font-size: 28px !important; font-weight: 700; }
+
+/* 홈 타일 8개: 마지막 타일(학습 통계)도 다른 타일과 같은 크기·오른쪽 칸 */
+.home-tiles .home-tile:last-child:nth-child(odd){grid-column:auto;min-height:66px}
+.tile-sing .tile-icon { background: #fbeaf0; color: #b0476b; }
+:root[data-theme="dark"] .tile-sing .tile-icon { background: #3a2530; color: #eba9c2; }
