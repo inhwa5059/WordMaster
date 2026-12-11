@@ -1071,3 +1071,48 @@ a.menu-option:hover{border-color:#9fbea3}
 :root[data-theme="dark"] .mines-cell.n1 { color: #78b0f0; } :root[data-theme="dark"] .mines-cell.n2 { color: #72c68f; } :root[data-theme="dark"] .mines-cell.n3 { color: #f08a8a; } :root[data-theme="dark"] .mines-cell.n4 { color: #b29cf0; }
 :root[data-theme="dark"] .mines-cell.n5 { color: #e8a37b; } :root[data-theme="dark"] .mines-cell.n6 { color: #62cdc2; } :root[data-theme="dark"] .mines-cell.n7 { color: #e2e9e3; } :root[data-theme="dark"] .mines-cell.n8 { color: #a4b0a6; }
 :root[data-theme="dark"] .mines-message { color: #e2e9e3; }
+
+/* ---- 스피드 O/X 퀴즈 ---- */
+.ox-view h2 { margin: 6px 0 8px; }
+.ox-view[hidden], .ox-view [hidden] { display: none; }
+.ox-rule { margin: 0 0 14px; color: #56705b; font-size: 15px; line-height: 1.6; }
+.ox-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ox-hud .puzzle-timer { font-size: 22px; padding: 6px 14px; }
+.ox-hud .puzzle-timer.is-low { background: #fbe3df; color: #b3392c; }
+.ox-count { color: #6b756b; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ox-bar { height: 8px; margin: 10px 0 14px; border-radius: 999px; background: #e3e9df; overflow: hidden; }
+.ox-bar i { display: block; width: 100%; height: 100%; background: var(--green); transition: width .1s linear; }
+.ox-card { position: relative; min-height: 210px; padding: 30px 14px; display: grid; align-content: center; justify-items: center; gap: 14px; border: 2px solid #d6e3d6; border-radius: 22px; background: #fff; text-align: center; transition: border-color .12s, background .12s; }
+.ox-card.is-right { border-color: #3b9a63; background: #eaf6ee; }
+.ox-card.is-wrong { border-color: #d4493a; background: #fdecea; }
+.ox-word { margin: 0; color: var(--ink); font-size: 40px; font-weight: 800; overflow-wrap: anywhere; }
+.ox-meaning { margin: 0; color: var(--green-dark); font-size: 24px; font-weight: 700; word-break: keep-all; }
+.ox-penalty { position: absolute; top: 10px; right: 14px; color: #d4493a; font-weight: 800; opacity: 0; }
+.ox-penalty.is-show { animation: ox-penalty .7s ease-out; }
+@keyframes ox-penalty { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
+.ox-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.ox-btn { padding: 26px 0; border: 0; border-radius: 18px; color: #fff; font-size: 44px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+.ox-btn.is-no { background: #d4493a; }
+.ox-btn.is-yes { background: #2f8f5d; }
+.ox-btn:active { transform: scale(.97); }
+.ox-hint { margin: 10px 0 0; color: #81867d; font-size: 12px; text-align: center; }
+.ox-result { padding: 4px 0 8px; text-align: center; }
+.ox-result-label { margin: 6px 0 0; color: #81867d; font-size: 13px; }
+.ox-result-score { margin: 0; color: var(--green-dark); font-size: 60px; font-weight: 800; }
+.ox-result-rank { margin: 4px 0 0; color: #7a5a12; font-weight: 800; }
+.ox-result-detail { margin: 8px 0 14px; color: #6b756b; font-size: 14px; line-height: 1.6; }
+.ox-miss-list { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; }
+.ox-miss-list li { padding: 9px 12px; border: 1px solid #e3e9df; border-radius: 12px; background: rgba(255,255,255,.8); font-size: 14px; line-height: 1.5; }
+.ox-miss-list .is-right { color: #2f8f5d; font-weight: 700; }
+.ox-miss-list s { color: #d4493a; }
+.ox-view .puzzle-rank-list .rank-time small { color: #81867d; font-size: 12px; }
+:root[data-theme="dark"] .ox-rule, :root[data-theme="dark"] .ox-count, :root[data-theme="dark"] .ox-result-detail { color: #b5c0b7; }
+:root[data-theme="dark"] .ox-card { border-color: #344239; background: #202b24; }
+:root[data-theme="dark"] .ox-card.is-right { border-color: #4aa874; background: #1f3a2a; }
+:root[data-theme="dark"] .ox-card.is-wrong { border-color: #e0685a; background: #3d2522; }
+:root[data-theme="dark"] .ox-bar { background: #2b3830; }
+:root[data-theme="dark"] .ox-meaning, :root[data-theme="dark"] .ox-result-score { color: #cfe6d3; }
+:root[data-theme="dark"] .ox-hud .puzzle-timer.is-low { background: #4a2622; color: #ffb3a8; }
+:root[data-theme="dark"] .ox-miss-list li { border-color: #344239; background: #202b24; color: #cdd7cf; }
+:root[data-theme="dark"] .ox-result-rank { color: #f0c36b; }
+@media (prefers-reduced-motion: reduce) { .ox-penalty.is-show { animation: none; } .ox-bar i, .ox-card { transition: none; } }
