@@ -78,11 +78,11 @@ test('penalties can end the session early and ignore later answers', () => {
   const start = 0
   const session = newOxSession(start)
   const match = { word: WORDS[0], shown: WORDS[0].meaning, isMatch: true }
-  for (let index = 0; index < 18; index += 1) answerOx(session, match, false, start + 1000)
-  assert.equal(session.wrong, 18)
+  for (let index = 0; index < OX_SECONDS / OX_PENALTY_SECONDS + 5; index += 1) answerOx(session, match, false, start + 1000)
+  assert.equal(session.wrong, OX_SECONDS / OX_PENALTY_SECONDS)
   assert.equal(isOxOver(session, start + 1000), true)
   assert.equal(answerOx(session, match, true, start + 1000), null)
-  assert.equal(session.answered, 18)
+  assert.equal(session.answered, OX_SECONDS / OX_PENALTY_SECONDS)
 })
 
 test('streak counts consecutive right answers', () => {

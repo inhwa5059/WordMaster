@@ -200,7 +200,7 @@ app.innerHTML = `
             <ol id="ox-record-list" class="puzzle-rank-list"></ol>
           </div>
           <div id="ox-play" hidden>
-            <div class="ox-hud"><strong id="ox-timer" class="puzzle-timer">⏱ 3:00.0</strong><span id="ox-count" class="ox-count"></span></div>
+            <div class="ox-hud"><strong id="ox-timer" class="puzzle-timer">⏱ 2:00.0</strong><span id="ox-count" class="ox-count"></span></div>
             <div class="ox-bar" aria-hidden="true"><i id="ox-bar-fill"></i></div>
             <div id="ox-card" class="ox-card"><span id="ox-penalty" class="ox-penalty" aria-hidden="true">-${OX_PENALTY_SECONDS}초</span><p id="ox-word" class="ox-word"></p><p id="ox-meaning" class="ox-meaning"></p></div>
             <div class="ox-buttons"><button id="ox-no" class="ox-btn is-no" type="button" aria-label="X 틀린 짝">✕</button><button id="ox-yes" class="ox-btn is-yes" type="button" aria-label="O 맞는 짝">◯</button></div>
@@ -297,7 +297,7 @@ app.innerHTML = `
           <button id="start-cloze-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">＿</span><span class="qlb-title">알맞은 단어 찾기<em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
           <button id="start-order-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">★</span><span class="qlb-title">어순 배열<em class="qlb-badge is-xp2">✦ 경험치 2배</em></span><small>10문제</small></button>
           <button id="start-speak-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">🎙</span><span class="qlb-title">말하기 퀴즈</span><small>10문제</small></button>
-          <button id="start-ox-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⭕</span><span class="qlb-title">스피드 O/X</span><small>3분 · 오답 -10초</small></button>
+          <button id="start-ox-quiz" class="quiz-launch-button" type="button"><span class="qlb-icon" aria-hidden="true">⭕</span><span class="qlb-title">스피드 O/X</span><small>2분 · 오답 -10초</small></button>
         </div>
       </div>
     </section>
@@ -2518,6 +2518,7 @@ function showGameView(selector: string) {
   document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
   document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
   learningDashboard.hidden = true
+  quizLauncher.hidden = true
   ex(selector).hidden = false
   window.scrollTo({ top: 0 })
 }

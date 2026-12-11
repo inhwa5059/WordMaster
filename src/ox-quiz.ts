@@ -1,7 +1,7 @@
 // 스피드 O/X 퀴즈: 화면과 무관한 규칙만 둔다. 단어와 뜻이 맞는 짝인지 O/X로 빠르게 판단한다.
 import { posKeys } from './scope.ts'
 
-export const OX_SECONDS = 180 // 제한 시간 3분
+export const OX_SECONDS = 120 // 제한 시간 2분
 export const OX_PENALTY_SECONDS = 10 // 오답 하나당 남은 시간에서 깎는 시간
 export const OX_RECORD_LIMIT = 10
 export const OX_RECORD_KEY = 'wordmaster.ox-scores.v1'
