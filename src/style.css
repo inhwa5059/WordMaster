@@ -987,3 +987,87 @@ a.menu-option:hover{border-color:#9fbea3}
 .spelling-word > span:not(.spelling-space) { display: inline-block; width: 24px; height: 50px; line-height: 50px; text-align: center; font-size: 28px; font-weight: 700; }
 .spelling-input { width: 24px; height: 50px; padding: 0; font-family: inherit; font-size: 28px !important; letter-spacing: 0; }
 .spelling-space { width: 12px; }
+/* 퍼즐 툴바: 좁은 화면에서 글자가 세로로 꺾이지 않게 줄 단위로 넘긴다. */
+.puzzle-toolbar { flex-wrap: wrap; row-gap: 6px; }
+.puzzle-toolbar strong, .puzzle-mode, .puzzle-timer { white-space: nowrap; }
+
+
+.game-note { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.tile-yacht .tile-icon { background: #fbf0dc; color: #a8701a; }
+.tile-mines .tile-icon { background: #f7e5e1; color: #b04a3c; }
+:root[data-theme="dark"] .tile-yacht .tile-icon { background: #3a3020; color: #f0c36b; }
+:root[data-theme="dark"] .tile-mines .tile-icon { background: #3b2623; color: #f0a79b; }
+
+/* ---- 요트 다이스 ---- */
+.yacht-view h2 { margin: 6px 0 4px; }
+.yacht-status { min-height: 22px; margin: 12px 0 8px; color: var(--muted); font-size: 14px; font-weight: 600; text-align: center; }
+.yacht-dice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.yacht-die { position: relative; aspect-ratio: 1; padding: 9px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); border: 2px solid #cfdccf; border-radius: 14px; background: #fff; box-shadow: 0 3px 8px rgba(47,67,46,.08); cursor: pointer; transition: transform .12s, border-color .12s, background .12s; }
+.yacht-die:disabled { cursor: default; opacity: 1; }
+.yacht-die.is-blank { background: #f3f6f0; border-style: dashed; }
+.yacht-die .pip { align-self: center; justify-self: center; width: 78%; aspect-ratio: 1; border-radius: 50%; background: #2f4a3a; }
+.yacht-die.is-held { transform: translateY(-5px); border-color: var(--green); background: #e4f1e1; box-shadow: 0 8px 14px rgba(53,106,78,.22); }
+.yacht-die.is-held::after { content: '고정'; position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); color: var(--green); font-size: 10px; font-weight: 700; }
+.yacht-die.is-rolling { animation: yacht-shake .45s ease-in-out; }
+@keyframes yacht-shake { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-14deg) scale(1.06); } 40% { transform: rotate(12deg) scale(.96); } 60% { transform: rotate(-8deg) scale(1.04); } 80% { transform: rotate(6deg) scale(1); } }
+.yacht-roll, .yacht-record { width: 100%; min-height: 50px; margin-top: 22px; border: 0; border-radius: 13px; background: var(--green); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+.yacht-record { margin-top: 12px; background: #d99a38; color: #2b1d05; }
+.yacht-roll:disabled, .yacht-record:disabled { background: #d3dbd1; color: #7d867c; cursor: not-allowed; }
+.yacht-tip { margin: 8px 0 12px; color: var(--muted); font-size: 12px; text-align: center; }
+.yacht-board { display: grid; gap: 5px; }
+.yacht-row { display: grid; grid-template-columns: 112px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 42px; padding: 7px 12px; border: 1px solid #e3e9df; border-radius: 11px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; }
+.yacht-row .yacht-name { font-size: 13px; font-weight: 700; }
+.yacht-row small { color: #81867d; font-size: 11px; line-height: 1.3; }
+.yacht-row .yacht-val { min-width: 34px; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.yacht-row .yacht-val.is-potential { color: #7f9d86; font-weight: 600; }
+.yacht-row:not(:disabled):hover { border-color: #b9cfbb; background: #f8fbf6; }
+.yacht-row.is-selected { border-color: #d99a38; background: #fff6e4; box-shadow: 0 0 0 2px rgba(217,154,56,.2); }
+.yacht-row.is-selected .yacht-val { color: #a8701a; }
+.yacht-row.is-done { background: #eef3ea; border-color: #e0e8dc; cursor: default; }
+.yacht-row:disabled:not(.is-done) { cursor: default; opacity: .75; }
+.yacht-summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 11px; background: #edf4ea; color: #4c6251; font-size: 12px; font-weight: 700; }
+.yacht-summary strong { font-size: 14px; white-space: nowrap; }
+.yacht-summary.is-total { background: var(--green); color: #fff; }
+.yacht-summary.is-total strong { font-size: 18px; }
+.yacht-result { margin-top: 12px; padding: 14px; border-radius: 13px; background: #fff2d7; color: #7a5a12; font-size: 16px; font-weight: 800; text-align: center; }
+.yacht-records-title { margin: 22px 0 10px; font-size: 16px; }
+:root[data-theme="dark"] .yacht-die { border-color: #344239; background: #202b24; box-shadow: none; }
+:root[data-theme="dark"] .yacht-die.is-blank { background: #18211b; }
+:root[data-theme="dark"] .yacht-die .pip { background: #e2e9e3; }
+:root[data-theme="dark"] .yacht-die.is-held { border-color: var(--green); background: #2a3f2f; }
+:root[data-theme="dark"] .yacht-roll { color: #111813; }
+:root[data-theme="dark"] .yacht-roll:disabled, :root[data-theme="dark"] .yacht-record:disabled { background: #2b3730; color: #6f7c72; }
+:root[data-theme="dark"] .yacht-row { border-color: #344239; background: #202b24; color: #e2e9e3; }
+:root[data-theme="dark"] .yacht-row small { color: #a4b0a6; }
+:root[data-theme="dark"] .yacht-row.is-done { background: #1a241d; }
+:root[data-theme="dark"] .yacht-row.is-selected { border-color: #d99a38; background: #3a3020; }
+:root[data-theme="dark"] .yacht-row.is-selected .yacht-val { color: #f0c36b; }
+:root[data-theme="dark"] .yacht-row .yacht-val.is-potential { color: #7fb08a; }
+:root[data-theme="dark"] .yacht-summary { background: #24362a; color: #cfe6d3; }
+:root[data-theme="dark"] .yacht-summary.is-total { background: var(--green); color: #111813; }
+:root[data-theme="dark"] .yacht-result { background: #3a3020; color: #f0c36b; }
+@media (max-width: 380px) { .yacht-row { grid-template-columns: 96px 1fr auto; padding: 7px 9px; } .yacht-row small { font-size: 10px; } }
+
+/* ---- 지뢰찾기 ---- */
+.mines-view h2 { margin: 6px 0 4px; }
+.mines-view .puzzle-rank-tabs { margin: 12px 0; }
+.mines-modes { margin-bottom: 10px; }
+.mines-board { --mines-cols: 9; display: grid; grid-template-columns: repeat(var(--mines-cols), minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 12px; background: #c9d6c6; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.mines-cell { aspect-ratio: 1; min-width: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 4px; background: #8fb596; box-shadow: inset 0 -2px 0 rgba(0,0,0,.14), inset 0 2px 0 rgba(255,255,255,.28); color: var(--ink); font-size: clamp(11px, 3.6vw, 17px); font-weight: 800; line-height: 1; cursor: pointer; }
+.mines-board[style*="--mines-cols: 16"] .mines-cell { font-size: clamp(9px, 2.9vw, 14px); }
+.mines-cell.is-open { background: #f4f7f1; box-shadow: none; cursor: default; }
+.mines-cell.is-mine { background: #f0d6d0; box-shadow: none; }
+.mines-cell.is-exploded { background: #e8695b; }
+.mines-cell.is-wrong { background: #f3dcb0; }
+.mines-cell.n1 { color: #2b6cb0; } .mines-cell.n2 { color: #2f855a; } .mines-cell.n3 { color: #c53030; } .mines-cell.n4 { color: #553c9a; }
+.mines-cell.n5 { color: #9c4221; } .mines-cell.n6 { color: #0f766e; } .mines-cell.n7 { color: #1a202c; } .mines-cell.n8 { color: #718096; }
+.mines-message { min-height: 24px; margin: 12px 0 2px; color: var(--ink); font-size: 15px; font-weight: 700; text-align: center; }
+:root[data-theme="dark"] .mines-board { background: #141c17; }
+:root[data-theme="dark"] .mines-cell { background: #3f6a4b; box-shadow: inset 0 -2px 0 rgba(0,0,0,.3), inset 0 2px 0 rgba(255,255,255,.08); }
+:root[data-theme="dark"] .mines-cell.is-open { background: #202b24; }
+:root[data-theme="dark"] .mines-cell.is-mine { background: #4a2b27; }
+:root[data-theme="dark"] .mines-cell.is-exploded { background: #b3382b; }
+:root[data-theme="dark"] .mines-cell.is-wrong { background: #5a4a22; }
+:root[data-theme="dark"] .mines-cell.n1 { color: #78b0f0; } :root[data-theme="dark"] .mines-cell.n2 { color: #72c68f; } :root[data-theme="dark"] .mines-cell.n3 { color: #f08a8a; } :root[data-theme="dark"] .mines-cell.n4 { color: #b29cf0; }
+:root[data-theme="dark"] .mines-cell.n5 { color: #e8a37b; } :root[data-theme="dark"] .mines-cell.n6 { color: #62cdc2; } :root[data-theme="dark"] .mines-cell.n7 { color: #e2e9e3; } :root[data-theme="dark"] .mines-cell.n8 { color: #a4b0a6; }
+:root[data-theme="dark"] .mines-message { color: #e2e9e3; }

@@ -6,6 +6,10 @@ import { HANJA_ITEMS, IDIOM_ITEMS } from './quiz-data.ts'
 import { EXAM_DAILY_LIMIT, EXAM_KEY, EXAM_MINUTES, EXAM_QUESTIONS, buildExamChart, emptyExamStore, formatExamDate, loadExamStore, saveExamStore } from './exam.ts'
 import type { ExamStore } from './exam.ts'
 import { LAST_BACKUP_KEY, createFullBackup, parseFullBackup, restoreFullBackup } from './backup.ts'
+import { YACHT_CATEGORIES, YACHT_ROLLS, YACHT_UPPER_BONUS_AT, YACHT_UPPER_BONUS, isYachtFinished, newYachtState, normalizeYachtState, recordYacht, rollYacht, scoreYacht, toggleHold, totalScore, upperBonus, upperTotal } from './yacht.ts'
+import type { YachtCategory, YachtState } from './yacht.ts'
+import { MINES_LEVELS, chordCell, flagsPlaced, newMinesGame, openCell as openMinesCell, toggleFlag as toggleMinesFlag } from './mines.ts'
+import type { MinesGame, MinesLevel } from './mines.ts'
 import { initScriptView, scriptViewHtml, READING_XP } from './scripts/script-view.ts'
 import { NEWS_LINKS, safeNewsUrl } from './news-links.ts'
 import { RADIO_CHANNEL_KEY, RADIO_CHANNELS, RADIO_STATS_KEY, radioChannelById, RADIO_XP_SECONDS, RADIO_XP, addRadioSeconds, emptyRadioStats, formatDuration, normalizeRadioStats, radioWeekSeconds, type RadioStats } from './radio.ts'
@@ -127,7 +131,7 @@ app.innerHTML = `
         <button class="home-tile tile-review" id="tile-review" type="button"><span class="tile-icon">↻</span><span class="tile-title">복습</span><small id="review-tile-copy"></small></button>
         <button class="home-tile tile-exam" id="tile-exam" type="button"><span class="tile-icon">📝</span><span class="tile-title">종합 테스트</span><small id="exam-tile-copy">30문제 · 30분</small></button>
         <button class="home-tile tile-listening" id="tile-listening" type="button"><span class="tile-icon">🎧</span><span class="tile-title">독해/청해</span><small id="listening-tile-copy"></small></button>
-        <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 사자성어 · 한자</small></button>
+        <button class="home-tile tile-fun" id="tile-fun" type="button"><span class="tile-icon">🎮</span><span class="tile-title">기타 즐길 거리</span><small>퍼즐 · 게임 · 사자성어 · 한자</small></button>
         <button class="home-tile tile-sing" id="tile-sing" type="button"><span class="tile-icon">🎤</span><span class="tile-title">Sing a song</span><small>준비 중 · 추후 기능 추가 예정</small></button>
         <button class="home-tile tile-stats" id="tile-stats" type="button"><span class="tile-icon">📊</span><span class="tile-title">학습 통계</span><small id="stats-tile-copy"></small></button>
       </div>
@@ -169,6 +173,45 @@ app.innerHTML = `
           </div>
         </div>
       </section>
+<section id="yacht-view" class="puzzle-view yacht-view" aria-labelledby="yacht-title" hidden>
+          <button id="yacht-back" class="back-button" type="button">← 메인 메뉴</button>
+          <h2 id="yacht-title">🎲 요트 다이스</h2>
+          <p class="game-note">주사위 5개를 최대 3번 굴려 12개 칸을 한 번씩 채워요. 상단(1~6) 합계가 63점 이상이면 +35점!</p>
+          <p id="yacht-status" class="yacht-status" aria-live="polite"></p>
+          <div id="yacht-dice" class="yacht-dice" role="group" aria-label="주사위"></div>
+          <button id="yacht-roll" class="yacht-roll" type="button"></button>
+          <p class="yacht-tip">굴린 뒤 주사위를 눌러 고정하면 다음에 다시 굴리지 않아요.</p>
+          <div id="yacht-board" class="yacht-board"></div>
+          <button id="yacht-record" class="yacht-record" type="button" disabled>기록할 칸을 골라 주세요</button>
+          <div id="yacht-result" class="yacht-result" hidden></div>
+          <button id="yacht-new" class="puzzle-ranking-open" type="button">새 게임</button>
+          <h3 class="yacht-records-title">🏆 내 최고 기록</h3>
+          <ol id="yacht-record-list" class="puzzle-rank-list"></ol>
+        </section>
+<section id="mines-view" class="puzzle-view mines-view" aria-labelledby="mines-title" hidden>
+          <button id="mines-back" class="back-button" type="button">← 메인 메뉴</button>
+          <h2 id="mines-title">💣 지뢰찾기</h2>
+          <p class="game-note">지뢰가 없는 칸을 모두 열면 성공! 숫자는 주변 8칸의 지뢰 수예요. 첫 번째 칸은 항상 안전해요.</p>
+          <div class="puzzle-rank-tabs" id="mines-levels" role="group" aria-label="난이도">
+            <button type="button" data-mines-level="easy">쉬움</button>
+            <button type="button" data-mines-level="normal">보통</button>
+            <button type="button" data-mines-level="hard">어려움</button>
+          </div>
+          <div class="puzzle-toolbar">
+            <strong id="mines-flags" class="puzzle-timer">🚩 0</strong>
+            <button id="mines-new" class="puzzle-mode" type="button">🙂 새 게임</button>
+            <span id="mines-timer" class="puzzle-timer">⏱ 00:00.0</span>
+          </div>
+          <div class="puzzle-modes mines-modes" role="group" aria-label="입력 방식">
+            <button type="button" class="puzzle-mode is-active" data-mines-mode="open">⛏ 열기</button>
+            <button type="button" class="puzzle-mode" data-mines-mode="flag">🚩 깃발</button>
+          </div>
+          <div id="mines-board" class="mines-board" role="grid" aria-label="지뢰찾기 판"></div>
+          <p id="mines-message" class="mines-message" aria-live="polite"></p>
+          <p class="yacht-tip">길게 누르거나 마우스 오른쪽 버튼으로 깃발을 꽂아요. 깃발 수가 맞는 숫자 칸을 누르면 주변을 한꺼번에 열어요.</p>
+          <h3 class="yacht-records-title">🏆 <span id="mines-rank-title">쉬움</span> 랭킹</h3>
+          <ol id="mines-rank-list" class="puzzle-rank-list"></ol>
+        </section>
       <section id="radio-view" class="radio-view" aria-labelledby="radio-title" hidden>
         <button id="radio-back" class="back-button" type="button">← 청해</button>
         <div class="intro"><h1 id="radio-title">인터넷 라디오</h1><p class="subtitle">영어 방송을 들으며 귀를 열어요. 듣고 싶은 채널을 골라 주세요.</p></div>
@@ -217,6 +260,8 @@ app.innerHTML = `
         <div id="news-subtiles" class="review-subtiles menu-list" hidden><div id="news-links" class="news-links"></div></div>
         <div id="fun-subtiles" class="review-subtiles menu-list" hidden>
           <button class="home-tile tile-puzzle" id="tile-puzzle" type="button"><span class="tile-icon">◇</span><span class="tile-title">두뇌 퍼즐</span><small>네모네모로직</small></button>
+          <button class="home-tile tile-yacht" id="tile-yacht" type="button"><span class="tile-icon">🎲</span><span class="tile-title">요트 다이스</span><small>솔로 · 12라운드 최고점 도전</small></button>
+          <button class="home-tile tile-mines" id="tile-mines" type="button"><span class="tile-icon">💣</span><span class="tile-title">지뢰찾기</span><small>빨리 찾을수록 랭킹 상승</small></button>
           <button class="home-tile tile-idiom" id="tile-idiom" type="button"><span class="tile-icon">成</span><span class="tile-title">사자성어 퀴즈</span><small id="idiom-tile-count"></small></button>
           <button class="home-tile tile-hanja" id="tile-hanja" type="button"><span class="tile-icon">字</span><span class="tile-title">한자 퀴즈</span><small id="hanja-tile-count"></small></button>
         </div>
@@ -2188,6 +2233,9 @@ function returnToMenu() {
   activeSpeechRecognition?.abort()
   activeSpeechRecognition = null
   document.querySelector<HTMLElement>('#puzzle-view')!.hidden = true
+  document.querySelector<HTMLElement>('#yacht-view')!.hidden = true
+  document.querySelector<HTMLElement>('#mines-view')!.hidden = true
+  stopMinesTimer()
   document.querySelector<HTMLElement>('#radio-view')!.hidden = true
   document.querySelector<HTMLElement>('#script-view')!.hidden = true
   scripts.stop()
@@ -2396,7 +2444,7 @@ type Subview = 'quiz' | 'review' | 'fun' | 'listen' | 'news' | 'stats'
 /** 학습·퀴즈·퍼즐 화면의 뒤로 가기 버튼 이름을 상위 메뉴 이름으로 맞춘다. */
 function updateBackLabels() {
   const name = lastSubview ? SUBVIEW_NAMES[lastSubview] : '메인 메뉴'
-  for (const button of [backCategoriesButton, quizHomeButton, document.querySelector<HTMLButtonElement>('#puzzle-back')!, document.querySelector<HTMLButtonElement>('#radio-back')!]) button.innerHTML = `<span aria-hidden="true">←</span> ${name}`
+  for (const button of [backCategoriesButton, quizHomeButton, document.querySelector<HTMLButtonElement>('#puzzle-back')!, document.querySelector<HTMLButtonElement>('#yacht-back')!, document.querySelector<HTMLButtonElement>('#mines-back')!, document.querySelector<HTMLButtonElement>('#radio-back')!]) button.innerHTML = `<span aria-hidden="true">←</span> ${name}`
   quizResultHomeButton.textContent = name
 }
 
@@ -2441,6 +2489,356 @@ document.querySelector<HTMLButtonElement>('#script-manage')!.addEventListener('c
 document.querySelector<HTMLButtonElement>('#radio-back')!.addEventListener('click', returnToParentMenu)
 document.querySelector<HTMLButtonElement>('#radio-toggle')!.addEventListener('click', () => { if (radioState === 'playing' || radioState === 'buffering' || radioState === 'loading') pauseRadio(); else void startRadio() })
 document.querySelector<HTMLButtonElement>('#tile-stats')!.addEventListener('click', () => showSubview('stats'))
+/** 게임 화면을 연다. 상위 메뉴(기타 즐길 거리)와 홈 타일은 게임 아래에 또 보이지 않게 숨긴다. */
+function showGameView(selector: string) {
+  menuSubview.hidden = true
+  document.querySelector<HTMLElement>('.home-tiles')!.hidden = true
+  document.querySelector<HTMLElement>('.daily-goal')!.hidden = true
+  learningDashboard.hidden = true
+  ex(selector).hidden = false
+  window.scrollTo({ top: 0 })
+}
+
+// ---- 요트 다이스 (기타 즐길 거리) ----
+const YACHT_GAME_KEY = 'wordmaster.yacht-game.v1' // 진행 중인 게임: 나갔다 와도 이어서 한다
+const YACHT_RECORD_KEY = 'wordmaster.yacht-scores.v1'
+const YACHT_RECORD_LIMIT = 10
+type YachtRecordItem = { score: number; at: string }
+const PIP_CELLS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
+let yachtState: YachtState = newYachtState()
+let yachtSelected: YachtCategory | null = null
+let yachtRolling = false
+let yachtResult = ''
+
+function loadYachtRecords(): YachtRecordItem[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(YACHT_RECORD_KEY) ?? '[]') as unknown
+    return Array.isArray(saved) ? saved.filter((item): item is YachtRecordItem => Number.isFinite(item?.score) && typeof item?.at === 'string').slice(0, YACHT_RECORD_LIMIT) : []
+  } catch { return [] }
+}
+
+/** 점수를 최고 기록에 넣고 순위(1~10)를 돌려준다. 10위 안에 못 들면 null. */
+function recordYachtScore(score: number): number | null {
+  const entry: YachtRecordItem = { score, at: new Date().toISOString() }
+  const list = [...loadYachtRecords(), entry].sort((a, b) => b.score - a.score || a.at.localeCompare(b.at))
+  const position = list.indexOf(entry)
+  try { localStorage.setItem(YACHT_RECORD_KEY, JSON.stringify(list.slice(0, YACHT_RECORD_LIMIT))) } catch { /* 이번 기록만 저장하지 못한다. */ }
+  return position < YACHT_RECORD_LIMIT ? position + 1 : null
+}
+
+function saveYachtGame() {
+  try {
+    if (isYachtFinished(yachtState)) localStorage.removeItem(YACHT_GAME_KEY)
+    else localStorage.setItem(YACHT_GAME_KEY, JSON.stringify(yachtState))
+  } catch { /* 진행 상황만 저장하지 못한다. */ }
+}
+
+function loadYachtGame(): YachtState {
+  try { return normalizeYachtState(JSON.parse(localStorage.getItem(YACHT_GAME_KEY) ?? 'null')) ?? newYachtState() } catch { return newYachtState() }
+}
+
+function renderYachtRecords() {
+  const list = loadYachtRecords()
+  ex('#yacht-record-list').replaceChildren(...(list.length ? list.map((item, index) => {
+    const row = document.createElement('li')
+    const date = new Date(item.at)
+    const when = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    row.append(
+      Object.assign(document.createElement('span'), { className: 'rank-n', textContent: String(index + 1) }),
+      Object.assign(document.createElement('strong'), { className: 'rank-time', textContent: `${item.score}점` }),
+      Object.assign(document.createElement('span'), { className: 'rank-date', textContent: when }),
+    )
+    return row
+  }) : [Object.assign(document.createElement('li'), { className: 'rank-empty', textContent: '아직 기록이 없어요. 한 판 해 보세요!' })]))
+}
+
+function renderYacht() {
+  const finished = isYachtFinished(yachtState)
+  const { dice, held, rolled, rollsLeft, scores } = yachtState
+  ex('#yacht-status').textContent = finished ? `게임 종료 · 최종 ${totalScore(scores)}점` : `라운드 ${yachtState.round} / ${YACHT_CATEGORIES.length} · ${rolled ? `굴리기 ${rollsLeft}번 남음` : '주사위를 굴려 주세요'}`
+  const canHold = rolled && rollsLeft > 0 && !finished
+  ex('#yacht-dice').replaceChildren(...dice.map((value, index) => {
+    const die = document.createElement('button')
+    die.type = 'button'
+    die.className = `yacht-die${rolled ? '' : ' is-blank'}${held[index] && rolled ? ' is-held' : ''}${yachtRolling && !(held[index] && rolled) ? ' is-rolling' : ''}`
+    die.disabled = !canHold
+    die.dataset.index = String(index)
+    die.setAttribute('aria-pressed', String(Boolean(held[index] && rolled)))
+    die.setAttribute('aria-label', rolled ? `주사위 ${index + 1}: ${value}${held[index] ? ' (고정됨)' : ''}` : `주사위 ${index + 1}: 굴리기 전`)
+    if (rolled) {
+      const pips = PIP_CELLS[value]
+      for (let cell = 0; cell < 9; cell += 1) die.append(Object.assign(document.createElement('i'), { className: pips.includes(cell) ? 'pip' : '' }))
+    }
+    return die
+  }))
+  const roll = ex('#yacht-roll') as HTMLButtonElement
+  roll.disabled = finished || rollsLeft <= 0 || yachtRolling
+  roll.textContent = finished ? '게임이 끝났어요' : rollsLeft <= 0 ? '칸을 골라 기록해 주세요' : rolled ? `🎲 다시 굴리기 (${rollsLeft}번 남음)` : `🎲 굴리기 (${YACHT_ROLLS}번)`
+
+  const row = (category: (typeof YACHT_CATEGORIES)[number]) => {
+    const done = scores[category.id] !== undefined
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = `yacht-row${done ? ' is-done' : ''}${yachtSelected === category.id ? ' is-selected' : ''}`
+    button.dataset.category = category.id
+    button.disabled = done || !rolled || finished
+    const value = done ? String(scores[category.id]) : rolled && !finished ? String(scoreYacht(category.id, dice)) : '–'
+    button.append(
+      Object.assign(document.createElement('span'), { className: 'yacht-name', textContent: category.label }),
+      Object.assign(document.createElement('small'), { textContent: category.hint }),
+      Object.assign(document.createElement('strong'), { className: `yacht-val${done ? '' : ' is-potential'}`, textContent: value }),
+    )
+    return button
+  }
+  const summary = (label: string, value: string, className = '') => {
+    const item = document.createElement('div')
+    item.className = `yacht-summary ${className}`.trim()
+    item.append(Object.assign(document.createElement('span'), { textContent: label }), Object.assign(document.createElement('strong'), { textContent: value }))
+    return item
+  }
+  const upper = upperTotal(scores)
+  ex('#yacht-board').replaceChildren(
+    ...YACHT_CATEGORIES.filter((category) => category.upper).map(row),
+    summary(`상단 합계 (${YACHT_UPPER_BONUS_AT}점 이상이면 보너스 +${YACHT_UPPER_BONUS})`, `${upper} / ${YACHT_UPPER_BONUS_AT}${upperBonus(scores) ? ` · 보너스 +${YACHT_UPPER_BONUS}` : ''}`),
+    ...YACHT_CATEGORIES.filter((category) => !category.upper).map(row),
+    summary('총점', `${totalScore(scores)}점`, 'is-total'),
+  )
+
+  const record = ex('#yacht-record') as HTMLButtonElement
+  const selected = YACHT_CATEGORIES.find((category) => category.id === yachtSelected)
+  record.disabled = !selected || !rolled || finished
+  record.textContent = selected && rolled && !finished ? `「${selected.label}」에 ${scoreYacht(selected.id, dice)}점 기록` : rolled && !finished ? '기록할 칸을 골라 주세요' : finished ? '게임 종료' : '먼저 주사위를 굴려 주세요'
+  const result = ex('#yacht-result')
+  result.hidden = !finished
+  result.textContent = finished ? `🎉 최종 ${totalScore(scores)}점${yachtResult}` : ''
+}
+
+function startYachtGame(fresh: boolean) {
+  yachtState = fresh ? newYachtState() : loadYachtGame()
+  yachtSelected = null; yachtRolling = false; yachtResult = ''
+  saveYachtGame(); renderYacht(); renderYachtRecords()
+}
+
+function openYacht() { startYachtGame(false); showGameView('#yacht-view') }
+
+function rollYachtDice() {
+  const next = rollYacht(yachtState)
+  if (!next || yachtRolling) return
+  yachtState = next; yachtSelected = null; yachtRolling = true
+  saveYachtGame(); renderYacht()
+  window.setTimeout(() => { yachtRolling = false; renderYacht() }, 450)
+}
+
+function recordYachtScoreNow() {
+  if (!yachtSelected) return
+  const next = recordYacht(yachtState, yachtSelected)
+  if (!next) return
+  yachtState = next; yachtSelected = null
+  if (isYachtFinished(yachtState)) {
+    const score = totalScore(yachtState.scores)
+    const rank = recordYachtScore(score)
+    yachtResult = rank ? ` · 🏆 ${rank}위!` : ` · 최고 기록 ${YACHT_RECORD_LIMIT}위 안에는 들지 못했어요.`
+    renderYachtRecords()
+  }
+  saveYachtGame(); renderYacht()
+}
+
+ex('#tile-yacht').addEventListener('click', openYacht)
+ex('#yacht-back').addEventListener('click', returnToParentMenu)
+ex('#yacht-roll').addEventListener('click', rollYachtDice)
+ex('#yacht-record').addEventListener('click', recordYachtScoreNow)
+ex('#yacht-new').addEventListener('click', () => {
+  if (!isYachtFinished(yachtState) && yachtState.round > 1 && !window.confirm('진행 중인 게임을 버리고 새로 시작할까요?')) return
+  startYachtGame(true)
+})
+ex('#yacht-dice').addEventListener('click', (event) => {
+  const die = (event.target as HTMLElement).closest<HTMLButtonElement>('.yacht-die')
+  if (!die || yachtRolling) return
+  yachtState = toggleHold(yachtState, Number(die.dataset.index))
+  saveYachtGame(); renderYacht()
+})
+ex('#yacht-board').addEventListener('click', (event) => {
+  const row = (event.target as HTMLElement).closest<HTMLButtonElement>('.yacht-row')
+  if (!row || row.disabled) return
+  yachtSelected = row.dataset.category as YachtCategory
+  renderYacht()
+})
+
+// ---- 지뢰찾기 (기타 즐길 거리) ----
+const MINES_RANK_KEY = 'wordmaster.mines-ranks.v1'
+const MINES_RANK_LIMIT = 10
+type MinesRank = { ms: number; at: string }
+const MINES_LEVEL_ORDER: MinesLevel[] = ['easy', 'normal', 'hard']
+let minesLevel: MinesLevel = 'easy'
+let minesGame: MinesGame = newMinesGame('easy')
+let minesMode: 'open' | 'flag' = 'open'
+let minesStartedAt: number | null = null
+let minesElapsed = 0
+let minesTimerId: number | null = null
+let minesMessage = ''
+let minesLastFlagAt = 0
+let minesPress: { timer: number; index: number } | null = null
+
+function loadMinesRanks(): Record<MinesLevel, MinesRank[]> {
+  const ranks = { easy: [], normal: [], hard: [] } as Record<MinesLevel, MinesRank[]>
+  try {
+    const saved = JSON.parse(localStorage.getItem(MINES_RANK_KEY) ?? '{}') as Partial<Record<MinesLevel, MinesRank[]>>
+    for (const level of MINES_LEVEL_ORDER) {
+      const list = saved[level]
+      if (Array.isArray(list)) ranks[level] = list.filter((item) => Number.isFinite(item?.ms) && typeof item?.at === 'string').slice(0, MINES_RANK_LIMIT)
+    }
+  } catch { /* 저장된 랭킹이 없거나 읽을 수 없으면 빈 랭킹으로 시작한다. */ }
+  return ranks
+}
+
+/** 기록을 랭킹에 넣고 순위(1~10)를 돌려준다. 10위 안에 못 들면 null. */
+function recordMinesTime(level: MinesLevel, ms: number): number | null {
+  const ranks = loadMinesRanks()
+  const entry: MinesRank = { ms, at: new Date().toISOString() }
+  const list = [...ranks[level], entry].sort((a, b) => a.ms - b.ms || a.at.localeCompare(b.at))
+  const position = list.indexOf(entry)
+  ranks[level] = list.slice(0, MINES_RANK_LIMIT)
+  try { localStorage.setItem(MINES_RANK_KEY, JSON.stringify(ranks)) } catch { /* 이번 기록만 저장하지 못한다. */ }
+  return position < MINES_RANK_LIMIT ? position + 1 : null
+}
+
+function renderMinesRanking() {
+  ex('#mines-rank-title').textContent = MINES_LEVELS[minesLevel].label
+  const list = loadMinesRanks()[minesLevel]
+  ex('#mines-rank-list').replaceChildren(...(list.length ? list.map((item, index) => {
+    const row = document.createElement('li')
+    const date = new Date(item.at)
+    const when = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+    row.append(
+      Object.assign(document.createElement('span'), { className: 'rank-n', textContent: String(index + 1) }),
+      Object.assign(document.createElement('strong'), { className: 'rank-time', textContent: formatPuzzleTime(item.ms) }),
+      Object.assign(document.createElement('span'), { className: 'rank-date', textContent: when }),
+    )
+    return row
+  }) : [Object.assign(document.createElement('li'), { className: 'rank-empty', textContent: '아직 기록이 없어요. 지뢰를 모두 피해 보세요!' })]))
+}
+
+function updateMinesTimer() {
+  if (minesStartedAt !== null && minesGame.status === 'playing') minesElapsed = Date.now() - minesStartedAt
+  ex('#mines-timer').textContent = `⏱ ${formatPuzzleTime(minesElapsed)}`
+}
+function stopMinesTimer() {
+  if (minesTimerId !== null) window.clearInterval(minesTimerId)
+  minesTimerId = null
+  if (minesPress) { window.clearTimeout(minesPress.timer); minesPress = null }
+}
+
+function renderMines() {
+  document.querySelectorAll<HTMLButtonElement>('[data-mines-level]').forEach((button) => button.classList.toggle('is-active', button.dataset.minesLevel === minesLevel))
+  document.querySelectorAll<HTMLButtonElement>('[data-mines-mode]').forEach((button) => button.classList.toggle('is-active', button.dataset.minesMode === minesMode))
+  ex('#mines-flags').textContent = `🚩 ${minesGame.mines - flagsPlaced(minesGame)}`
+  ex('#mines-new').textContent = minesGame.status === 'won' ? '😎 새 게임' : minesGame.status === 'lost' ? '😵 새 게임' : '🙂 새 게임'
+  updateMinesTimer()
+  const board = ex('#mines-board')
+  board.style.setProperty('--mines-cols', String(minesGame.cols))
+  board.replaceChildren(...minesGame.cells.map((cell, index) => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.index = String(index)
+    const classes = ['mines-cell']
+    let text = ''
+    let label = '닫힌 칸'
+    if (cell.open && cell.mine) { classes.push('is-mine'); text = '💣'; label = '지뢰'; if (minesGame.exploded === index) classes.push('is-exploded') }
+    else if (cell.open) { classes.push('is-open'); if (cell.near > 0) { text = String(cell.near); classes.push(`n${cell.near}`) } label = cell.near > 0 ? `숫자 ${cell.near}` : '빈 칸' }
+    else if (cell.flag) {
+      text = '🚩'; label = '깃발'
+      if (minesGame.status === 'lost' && !cell.mine) { classes.push('is-wrong'); text = '❌'; label = '잘못 꽂은 깃발' }
+    }
+    button.className = classes.join(' ')
+    button.textContent = text
+    button.setAttribute('aria-label', label)
+    return button
+  }))
+  ex('#mines-message').textContent = minesMessage
+}
+
+function startMinesGame(level: MinesLevel = minesLevel) {
+  stopMinesTimer()
+  minesLevel = level
+  minesGame = newMinesGame(level)
+  minesStartedAt = null; minesElapsed = 0; minesMessage = ''
+  renderMines(); renderMinesRanking()
+}
+
+function afterMinesAction() {
+  if (minesGame.status === 'playing' && minesStartedAt === null) {
+    minesStartedAt = Date.now()
+    minesTimerId = window.setInterval(() => { updateMinesTimer() }, 100)
+  }
+  if (minesGame.status === 'won' || minesGame.status === 'lost') {
+    updateMinesTimer()
+    stopMinesTimer()
+    if (minesGame.status === 'won') {
+      const rank = recordMinesTime(minesLevel, minesElapsed)
+      minesMessage = `🎉 성공! ⏱ ${formatPuzzleTime(minesElapsed)}${rank ? ` · 🏆 ${rank}위!` : ''}`
+      renderMinesRanking()
+    } else minesMessage = '💥 지뢰를 밟았어요. 새 게임으로 다시 도전해 보세요!'
+  }
+  renderMines()
+}
+
+function minesTapCell(index: number) {
+  const cell = minesGame.cells[index]
+  if (!cell) return
+  if (minesMode === 'flag' && !cell.open) { toggleMinesFlag(minesGame, index) }
+  else if (cell.open) chordCell(minesGame, index)
+  else openMinesCell(minesGame, index)
+  afterMinesAction()
+}
+
+/** 깃발 토글. 터치 길게 누르기 직후 브라우저가 contextmenu를 한 번 더 보내므로, 길게 누르기로 꽂은 뒤 잠깐은 contextmenu를 무시한다. 마우스 오른쪽 클릭은 연속으로 눌러도 매번 반영한다. */
+function minesFlagCell(index: number, fromLongPress = false) {
+  if (!fromLongPress && Date.now() - minesLastFlagAt < 700) return
+  if (fromLongPress) minesLastFlagAt = Date.now()
+  if (toggleMinesFlag(minesGame, index)) afterMinesAction()
+}
+
+function openMines() { startMinesGame(minesLevel); showGameView('#mines-view') }
+
+ex('#tile-mines').addEventListener('click', openMines)
+ex('#mines-back').addEventListener('click', returnToParentMenu)
+ex('#mines-new').addEventListener('click', () => startMinesGame())
+ex('#mines-levels').addEventListener('click', (event) => {
+  const level = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-mines-level]')?.dataset.minesLevel as MinesLevel | undefined
+  if (!level || level === minesLevel) return
+  if (minesGame.status === 'playing' && !window.confirm('진행 중인 게임을 버리고 난이도를 바꿀까요?')) return
+  startMinesGame(level)
+})
+document.querySelectorAll<HTMLButtonElement>('[data-mines-mode]').forEach((button) => button.addEventListener('click', () => { minesMode = button.dataset.minesMode as 'open' | 'flag'; renderMines() }))
+const minesBoard = ex('#mines-board')
+const minesIndexOf = (event: Event) => {
+  const cell = (event.target as HTMLElement).closest<HTMLButtonElement>('.mines-cell')
+  return cell ? Number(cell.dataset.index) : null
+}
+let minesSuppressClick = false
+minesBoard.addEventListener('pointerdown', (event) => {
+  const index = minesIndexOf(event)
+  if (index === null || event.pointerType === 'mouse') return // 마우스는 오른쪽 버튼(contextmenu)으로 깃발을 꽂는다
+  minesSuppressClick = false
+  if (minesPress) window.clearTimeout(minesPress.timer)
+  minesPress = { index, timer: window.setTimeout(() => { minesSuppressClick = true; minesPress = null; minesFlagCell(index, true) }, 380) }
+})
+const cancelMinesPress = () => { if (minesPress) { window.clearTimeout(minesPress.timer); minesPress = null } }
+minesBoard.addEventListener('pointerup', cancelMinesPress)
+minesBoard.addEventListener('pointerleave', cancelMinesPress)
+minesBoard.addEventListener('pointercancel', cancelMinesPress)
+minesBoard.addEventListener('click', (event) => {
+  const index = minesIndexOf(event)
+  if (index === null) return
+  if (minesSuppressClick) { minesSuppressClick = false; return }
+  minesTapCell(index)
+})
+minesBoard.addEventListener('contextmenu', (event) => {
+  event.preventDefault()
+  const index = minesIndexOf(event)
+  if (index !== null) minesFlagCell(index)
+})
+
 document.querySelector<HTMLButtonElement>('#tile-puzzle')!.addEventListener('click', openPuzzle)
 document.querySelector<HTMLButtonElement>('#tile-idiom')!.addEventListener('click', () => startQuiz('idiom'))
 document.querySelector<HTMLButtonElement>('#tile-hanja')!.addEventListener('click', () => startQuiz('hanja'))
